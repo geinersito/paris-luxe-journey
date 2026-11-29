@@ -1,4 +1,4 @@
-import { useNavigate, useLocation } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/use-toast";
 import BookingProgress from "@/components/booking/BookingProgress";
@@ -12,7 +12,7 @@ import {
   Luggage,
 } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { loadBookingSession } from "@/lib/bookingSession";
+import { useBooking } from "@/contexts/BookingContext";
 
 interface ConfirmationBookingData {
   id?: string;
@@ -70,20 +70,13 @@ function toNumber(value: number | string | undefined, fallback = 0): number {
 
 const BookingConfirmation = () => {
   const navigate = useNavigate();
-  const location = useLocation();
+  const { receipt, resetBooking } = useBooking();
   const { toast } = useToast();
   const { t } = useLanguage();
 
-  const sessionSnapshot = loadBookingSession();
-  const bookingData =
-    location.state?.bookingData ?? sessionSnapshot?.bookingData;
-
-  // DEBUG: log booking data to identify field names
-  console.log("🔍 Confirmation - bookingData:", bookingData);
-  console.log("🔍 Confirmation - sessionSnapshot:", sessionSnapshot);
-
-  const hasValidBookingData =
-    Boolean(bookingData?.id) && bookingData?.status === "confirmed";
+  // Never trust navigation status/id or a persisted draft as proof of completion.
+  const bookingData: ConfirmationBookingData = receipt;
+  const hasValidBookingData = Boolean(receipt);
 
   // Construct pickup datetime from either combined field or separate date+time
   const pickupDateTimeValue = bookingData?.pickup_datetime
@@ -101,13 +94,7 @@ const BookingConfirmation = () => {
   const smallLuggageCount = toNumber(bookingData?.small_luggage_count, 0);
   const hasLuggage = largeLuggageCount > 0 || smallLuggageCount > 0;
 
-  // Get price from location.state.totalPrice (Payment.tsx navigation) or fallbacks
-  const displayPrice =
-    (location.state as ConfirmationLocationState)?.totalPrice ??
-    bookingData?.total_price ??
-    bookingData?.estimatedPrice ??
-    sessionSnapshot?.estimatedPrice ??
-    0;
+  const displayPrice = receipt?.total_price ?? 0;
 
   const handleAddToCalendar = () => {
     toast({
@@ -129,14 +116,20 @@ const BookingConfirmation = () => {
             </p>
             <div className="space-y-3">
               <Button
-                onClick={() => navigate("/booking")}
+                onClick={() => {
+                  resetBooking();
+                  navigate("/booking");
+                }}
                 className="w-full"
                 size="lg"
               >
                 Go to Booking
               </Button>
               <Button
-                onClick={() => navigate("/")}
+                onClick={() => {
+                  resetBooking();
+                  navigate("/");
+                }}
                 className="w-full"
                 size="lg"
                 variant="outline"
@@ -336,7 +329,10 @@ const BookingConfirmation = () => {
             </Button>
 
             <Button
-              onClick={() => navigate("/")}
+              onClick={() => {
+                resetBooking();
+                navigate("/");
+              }}
               className="w-full silk-button"
               size="lg"
             >
