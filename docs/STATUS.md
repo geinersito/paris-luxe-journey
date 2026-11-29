@@ -2,11 +2,12 @@
 
 Estado operativo rapido para saber "donde estamos" en menos de 30 segundos.
 
-## #262 — ciclo de vida legacy, R2 (2026-11-29)
+## #262 — corrección R2 preparada, sin merge (2026-11-29)
 
-- main verificado `ff62a12285aa202d053f37604394fdbb747eded2`; GO del propietario para #262 y pérdida de campos al volver, solo sintéticos, sin merge/despliegue/WA2. WA1 #264/#265 sigue separado; F1 intacto, F2 DEFERRED.
-- Slices 01–04, actual `fix/262-04-safe-logs`: contacto y recibo en memoria, sin copia local de booking ni temporales de pago; reset acotado y protección frente a precio tardío. Snapshot sin dirección privada, extras saneados sin renovar TTL. Details conserva los cinco campos en memoria al volver; no pasan al history. Guard sin payloads en consola y sin rehidratación de confirmación. Payment sin persistencia de contacto; éxito limpia antes de notificación, callback repetido protegido y Confirmation solo con resumen en memoria. F5 vuelve al fallback seguro; retirados payloads/errores completos de resolver de lugares y contenido Stripe; no declarar #262 resuelto todavía.
-- Próximos 3: (1) retirar logs auxiliares; (2) regresiones de ciclo de vida; (3) smoke R1 completo con dobles y y smoke R1 completo con dobles, Evidence Pack y CI antes de aceptación. Sin operaciones reales ni reactivación del legacy.
+- main `ff62a12285aa202d053f37604394fdbb747eded2`; GO limitado del propietario para #262 y pérdida de campos al volver. Cinco slices independientes de WA1, ≤4 archivos/<200 netas cada uno: `fix/262-01-memory-lifecycle` → `02-back-form` → `03-success-cleanup` → `04-safe-logs` → `05-regressions` (todos con prefijo `fix/262-`). Sin activar legacy, pagos reales, despliegue o WA2.
+- Contacto solo en memoria; Details conserva los cinco campos al volver, sin copiarlos a history/storage. Snapshot de intención sin dirección privada; migración sanea extras sin renovar TTL. Éxito limpia contexto/contacto/claves propias antes del email; resumen sin contacto en memoria. Nueva intención invalida recibo anterior; F5 de pago pide contacto otra vez, F5 de confirmación y estado forjado muestran fallback seguro. Logs con payloads retirados.
+- Smoke sintético R1 A/B/C/D PASS, más callback repetido (una notificación simulada), fallo de email sin retención, retry tras fallo y refresh/fallback. Seis regresiones nuevas; suite combinada con WA1: 164 tests frontend y 18 Deno PASS, tipos/build PASS. CI remota y revisión de la secuencia siguen siendo gates de integración; no confundir pruebas locales con CI contra main. Evidence Pack local `outputs/262-cierre-20261129/`. El primer smoke usó código previo al cierre documental; se verifica identidad de fuentes con HEAD final en el pack.
+- Próximos 3: (1) revisión/CI y autorización separada antes de integrar los slices #262; (2) reconciliar STATUS/IMPROVEMENTS de WA1 #264/#265, repetir/verificar gates sobre la base integrada y aceptar WA1 antes de cualquier merge autorizado; (3) solo después cerrar privacidad y GO propio de WA2. #262 sigue P0/DOING hasta integración verificada; F1 intacto, F2 DEFERRED. Sin dispensa heredada ni publicación.
 
 ## SSOT
 

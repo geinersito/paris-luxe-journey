@@ -198,7 +198,9 @@ export const BookingProvider = ({
       }
 
       // Otherwise calculate new price
+      const started = generation.current;
       const price = await apiCalculatePrice(origin, destination, passengers);
+      if (started !== generation.current) return price;
 
       // Update cache with new price
       setPriceCache((prev) => ({
@@ -215,6 +217,7 @@ export const BookingProvider = ({
   const updateBookingData = async (data: Partial<BookingData>) => {
     const started = generation.current;
     const updatedData = { ...bookingData, ...data };
+    setReceipt(null); // Starting/editing an intent invalidates any previous completion.
     if (
       bookingData &&
       ["pickup", "dropoff", "date", "time"].some(
