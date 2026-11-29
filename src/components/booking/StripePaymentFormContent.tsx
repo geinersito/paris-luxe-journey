@@ -126,11 +126,6 @@ const StripePaymentFormContent = memo(
         try {
           const { paymentIntent } =
             await stripe.retrievePaymentIntent(clientSecret);
-          console.log("[StripePaymentFormContent] Initial status:", {
-            status: paymentIntent?.status,
-            hasPaymentMethod: !!paymentIntent?.payment_method,
-            requiresAction: !!paymentIntent?.next_action,
-          });
 
           if (paymentIntent?.status === "requires_payment_method") {
             setPaymentStatus("initial");
@@ -142,10 +137,6 @@ const StripePaymentFormContent = memo(
             onSuccess();
           }
         } catch (err) {
-          console.error(
-            "[StripePaymentFormContent] Error checking initial status:",
-            err,
-          );
           const categorizedError = categorizeStripeError(
             err instanceof Error ? err : new Error("Unknown error"),
           );
@@ -173,7 +164,6 @@ const StripePaymentFormContent = memo(
 
       timeoutRef.current = setTimeout(() => {
         if (mounted.current && statusRef.current === "processing") {
-          console.log("[StripePaymentFormContent] Payment timeout reached");
           setPaymentStatus("initial");
           setError({
             message: t.booking.errors.networkError,
@@ -191,7 +181,6 @@ const StripePaymentFormContent = memo(
 
     const handlePaymentMethodSubmission = async () => {
       if (!stripe || !elements || !clientSecret) {
-        console.error("[StripePaymentFormContent] Missing dependencies");
         return;
       }
 
@@ -201,14 +190,8 @@ const StripePaymentFormContent = memo(
       startPaymentTimeout();
 
       try {
-        console.log("[StripePaymentFormContent] Starting payment confirmation");
-
         const { error: submitError } = await elements.submit();
         if (submitError) {
-          console.error(
-            "[StripePaymentFormContent] Submit error:",
-            submitError,
-          );
           throw new Error(submitError.message);
         }
 
@@ -227,12 +210,6 @@ const StripePaymentFormContent = memo(
               },
             },
           });
-
-        console.log("[StripePaymentFormContent] Confirmation result:", {
-          error: confirmError?.message,
-          status: paymentIntent?.status,
-          paymentMethodId: paymentIntent?.payment_method,
-        });
 
         if (confirmError) {
           const categorizedError = categorizeStripeError(confirmError);
@@ -265,8 +242,6 @@ const StripePaymentFormContent = memo(
           });
         }
       } catch (err) {
-        console.error("[StripePaymentFormContent] Confirmation error:", err);
-
         let categorizedError: PaymentError;
         if ("message" in err && "category" in err && "retryable" in err) {
           categorizedError = err as PaymentError;
