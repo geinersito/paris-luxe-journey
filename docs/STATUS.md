@@ -5,7 +5,7 @@ Estado operativo rapido para saber "donde estamos" en menos de 30 segundos.
 ## #262 — ciclo de vida legacy, R2 (2026-11-29)
 
 - main verificado `ff62a12285aa202d053f37604394fdbb747eded2`; GO del propietario para #262 y pérdida de campos al volver, solo sintéticos, sin merge/despliegue/WA2. WA1 #264/#265 sigue separado; F1 intacto, F2 DEFERRED.
-- Slice 01 `fix/262-01-memory-lifecycle`: contacto y recibo en memoria, sin copia local de booking ni temporales de pago; reset acotado y protección frente a precio tardío. Snapshot sin dirección privada, extras saneados sin renovar TTL. Integración en páginas y retiro de logs en slices siguientes; no declarar #262 resuelto todavía.
+- Slices 01–02, actual `fix/262-02-back-form`: contacto y recibo en memoria, sin copia local de booking ni temporales de pago; reset acotado y protección frente a precio tardío. Snapshot sin dirección privada, extras saneados sin renovar TTL. Details conserva los cinco campos en memoria al volver; no pasan al history. Guard sin payloads en consola y sin rehidratación de confirmación. Pago/confirmación pendientes; no declarar #262 resuelto todavía.
 - Próximos 3: (1) preservar formulario al volver y retirar logs del guard; (2) conectar pago/confirmación a limpieza y recibo en memoria; (3) regresiones y smoke R1 completo con dobles, Evidence Pack y CI antes de aceptación. Sin operaciones reales ni reactivación del legacy.
 
 ## SSOT
