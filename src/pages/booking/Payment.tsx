@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback, useMemo } from "react";
+import { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
 import BookingProgress from "@/components/booking/BookingProgress";
@@ -7,6 +7,8 @@ import { TermsAndPayment } from "@/components/booking/TermsAndPayment";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useLocationDetails } from "@/hooks/booking/useLocationDetails";
 import { StripePaymentForm } from "@/components/booking/StripePaymentForm";
+import { useBooking } from "@/contexts/BookingContext";
+import { loadBookingSession, sanitizeBookingData } from "@/lib/bookingSession";
 import { FunctionsHttpError } from "@supabase/supabase-js";
 import {
   Loader2,
@@ -186,6 +188,13 @@ const BookingPayment = () => {
   const { toast } = useToast();
   const location = useLocation();
   const { t } = useLanguage();
+  const {
+    passengerDraft,
+    bookingData: memoryIntent,
+    completeBooking,
+  } = useBooking();
+  const initializing = useRef(false);
+  const completed = useRef(false);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [clientSecret, setClientSecret] = useState<string | null>(null);
@@ -193,22 +202,19 @@ const BookingPayment = () => {
   const [paymentId, setPaymentId] = useState<string | null>(null);
   const [conflictError, setConflictError] = useState<string | null>(null);
 
-  // Recover from location.state first, then sessionStorage
-  const [bookingData, setBookingData] = useState(() => {
-    if (location.state?.bookingData) {
-      return location.state.bookingData;
-    }
-    const saved = sessionStorage.getItem("payment_bookingData");
-    return saved ? JSON.parse(saved) : null;
-  });
-
-  const [estimatedPrice, setEstimatedPrice] = useState(() => {
-    if (location.state?.estimatedPrice) {
-      return location.state.estimatedPrice;
-    }
-    const saved = sessionStorage.getItem("payment_estimatedPrice");
-    return saved ? parseFloat(saved) : null;
-  });
+  // Refresh restores only intent; contact must be re-entered on Details.
+  const [bookingData] = useState(() =>
+    sanitizeBookingData(
+      location.state?.bookingData ?? loadBookingSession()?.bookingData,
+    ),
+  );
+  const [estimatedPrice] = useState(() =>
+    Number(
+      location.state?.estimatedPrice ??
+        loadBookingSession()?.estimatedPrice ??
+        0,
+    ),
+  );
 
   const luggageSurcharge = Number(location.state?.luggageSurcharge ?? 0);
 
@@ -282,16 +288,16 @@ const BookingPayment = () => {
       service_end_datetime: serviceEndDateTime.toISOString(),
       passengers_count: Number(bookingData.passengers),
       // vehicle_id: assigned later in ERP/dispatch, not at booking time
-      flight_number: bookingData.flight_number || null,
-      address_details: bookingData.address_details || null,
+      flight_number:
+        passengerDraft?.flightNumber || bookingData.flight_number || null,
+      address_details: memoryIntent?.address_details || null,
       trip_type: bookingData.tripType || "one_way",
       large_luggage_count: Number(bookingData.largeLuggageCount) || 0,
       small_luggage_count: Number(bookingData.smallLuggageCount) || 0,
-      customer_name: bookingData.passengerInfo?.fullName || "",
-      customer_email: bookingData.passengerInfo?.email || "",
-      customer_phone: bookingData.passengerInfo?.phone || "",
-      special_instructions:
-        bookingData.passengerInfo?.specialInstructions || null,
+      customer_name: passengerDraft?.fullName || "",
+      customer_email: passengerDraft?.email || "",
+      customer_phone: passengerDraft?.phone || "",
+      special_instructions: passengerDraft?.specialInstructions || null,
       total_price: normalizedPrice,
     };
 
@@ -347,6 +353,8 @@ const BookingPayment = () => {
     return data;
   }, [
     bookingData,
+    passengerDraft,
+    memoryIntent?.address_details,
     estimatedPrice,
     locationDetails?.pickupId,
     locationDetails?.dropoffId,
@@ -355,33 +363,32 @@ const BookingPayment = () => {
 
   useEffect(() => {
     if (!bookingData || !estimatedPrice) {
-      const savedBookingData = sessionStorage.getItem("payment_bookingData");
-      const savedPrice = sessionStorage.getItem("payment_estimatedPrice");
-
-      if (savedBookingData && savedPrice) {
-        console.log("[Payment] Recovering data from sessionStorage");
-        setBookingData(JSON.parse(savedBookingData));
-        setEstimatedPrice(parseFloat(savedPrice));
-        return;
-      }
-
-      toast({
-        title: t.booking.payment.sessionExpired,
-        description: t.booking.payment.sessionExpiredDesc,
-        variant: "destructive",
-      });
-      navigate("/booking");
+      navigate("/booking", { replace: true });
       return;
     }
-
-    sessionStorage.setItem("payment_bookingData", JSON.stringify(bookingData));
-    sessionStorage.setItem("payment_estimatedPrice", estimatedPrice.toString());
-
-    fetchLocationDetails(bookingData.pickup, bookingData.dropoff);
-  }, [bookingData, estimatedPrice, navigate, toast, t, fetchLocationDetails]);
+    if (!passengerDraft) {
+      navigate("/booking/details", {
+        replace: true,
+        state: { bookingData, estimatedPrice, luggageSurcharge },
+      });
+      return;
+    }
+    fetchLocationDetails(
+      bookingData.pickup as string,
+      bookingData.dropoff as string,
+    );
+  }, [
+    bookingData,
+    estimatedPrice,
+    passengerDraft,
+    luggageSurcharge,
+    navigate,
+    fetchLocationDetails,
+  ]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (initializing.current || clientSecret) return;
 
     if (!acceptedTerms) {
       toast({
@@ -403,10 +410,12 @@ const BookingPayment = () => {
     }
 
     try {
+      initializing.current = true;
       setIsProcessing(true);
       setConflictError(null);
       await initializePayment();
     } catch (error) {
+      initializing.current = false;
       setIsProcessing(false);
 
       // Handle conflict errors with dedicated UI
@@ -428,59 +437,49 @@ const BookingPayment = () => {
   };
 
   const handlePaymentSuccess = async () => {
+    // Stripe's succeeded callback can be repeated; never repeat notification/cleanup.
+    if (
+      completed.current ||
+      !bookingId ||
+      !clientSecret ||
+      !passengerDraft ||
+      !bookingData
+    )
+      return;
+    completed.current = true;
+    const notification = {
+      customerName: passengerDraft.fullName,
+      customerEmail: passengerDraft.email,
+      bookingId,
+      pickupLocation: locationDetails?.pickup || bookingData.pickup,
+      dropoffLocation: locationDetails?.dropoff || bookingData.dropoff,
+      pickupDateTime: `${bookingData.date} ${bookingData.time}`,
+      passengers: Number(bookingData.passengers),
+      vehicleType: bookingData.vehicleType,
+      totalPrice: estimatedPrice,
+      flightNumber: passengerDraft.flightNumber || bookingData.flight_number,
+    };
+    completeBooking({
+      id: bookingId,
+      pickup: String(bookingData.pickup),
+      dropoff: String(bookingData.dropoff),
+      date: String(bookingData.date),
+      time: String(bookingData.time),
+      passengers: Number(bookingData.passengers),
+      large_luggage_count: Number(bookingData.largeLuggageCount) || 0,
+      small_luggage_count: Number(bookingData.smallLuggageCount) || 0,
+      total_price: estimatedPrice,
+    });
+    navigate("/booking/confirmation", { replace: true });
     try {
-      const { error: emailError } = await supabase.functions.invoke(
-        "send-booking-emails",
-        {
-          body: {
-            customerName: bookingData.passengerInfo.fullName,
-            customerEmail: bookingData.passengerInfo.email,
-            bookingId,
-            pickupLocation: locationDetails?.pickup || bookingData.pickup,
-            dropoffLocation: locationDetails?.dropoff || bookingData.dropoff,
-            pickupDateTime: `${bookingData.date} ${bookingData.time}`,
-            passengers: Number(bookingData.passengers),
-            vehicleType: bookingData.vehicleType,
-            totalPrice: estimatedPrice,
-            flightNumber: bookingData.flight_number,
-          },
-        },
-      );
-
-      if (emailError) {
-        toast({
-          title: t.common.warning,
-          description: t.booking.payment.emailWarning,
-          variant: "destructive",
-        });
-      } else {
-        toast({
-          title: t.booking.payment.bookingConfirmed,
-          description: t.booking.payment.bookingConfirmedDesc,
-        });
-      }
-
-      // sessionStorage is NOT cleared here — Confirmation.tsx handles cleanup
-      console.log(
-        "[Payment] Navigating to confirmation (sessionStorage preserved for refresh-safety)",
-      );
-
-      navigate("/booking/confirmation", {
-        replace: true,
-        state: {
-          bookingData: {
-            ...bookingData,
-            status: "confirmed",
-            id: bookingId,
-          },
-          totalPrice: estimatedPrice,
-          bookingId,
-        },
+      const { error } = await supabase.functions.invoke("send-booking-emails", {
+        body: notification,
       });
-    } catch (error) {
+      if (error) throw new Error("BOOKING_NOTIFICATION_FAILED");
+    } catch {
       toast({
-        title: t.common.error,
-        description: t.booking.payment.finalizationError,
+        title: t.common.warning,
+        description: t.booking.payment.emailWarning,
         variant: "destructive",
       });
     }
@@ -495,7 +494,7 @@ const BookingPayment = () => {
     setIsProcessing(false);
   };
 
-  if (!bookingData || !estimatedPrice) {
+  if (!bookingData || !estimatedPrice || !passengerDraft) {
     return null;
   }
 
@@ -543,7 +542,9 @@ const BookingPayment = () => {
 
           <div className="flex flex-col items-center justify-center mt-12 py-12 max-w-lg mx-auto">
             <AlertCircle className="h-12 w-12 text-destructive mb-4" />
-            <h2 className="text-xl font-semibold mb-2">Time Slot Unavailable</h2>
+            <h2 className="text-xl font-semibold mb-2">
+              Time Slot Unavailable
+            </h2>
             <p className="text-muted-foreground text-center mb-6">
               {conflictError}
             </p>
@@ -606,9 +607,9 @@ const BookingPayment = () => {
                   isProcessing={isProcessing}
                   onSuccess={handlePaymentSuccess}
                   onError={handlePaymentError}
-                  customerName={bookingData.passengerInfo.fullName}
-                  customerEmail={bookingData.passengerInfo.email}
-                  customerPhone={bookingData.passengerInfo.phone}
+                  customerName={passengerDraft.fullName}
+                  customerEmail={passengerDraft.email}
+                  customerPhone={passengerDraft.phone}
                 />
               </div>
             )}
