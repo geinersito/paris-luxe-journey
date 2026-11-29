@@ -9,7 +9,12 @@ import BookingProgress from "@/components/booking/BookingProgress";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
-import { loadBookingSession, saveBookingSession } from "@/lib/bookingSession";
+import { useBooking } from "@/contexts/BookingContext";
+import {
+  sanitizeBookingData,
+  loadBookingSession,
+  saveBookingSession,
+} from "@/lib/bookingSession";
 import {
   MapPin,
   Calendar,
@@ -52,15 +57,18 @@ const BookingDetails = () => {
   };
   const location = useLocation();
   const { user } = useAuth();
+  const { passengerDraft, setPassengerDraft } = useBooking();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const [formData, setFormData] = useState<PassengerInfo>({
-    fullName: "",
-    email: "",
-    phone: "",
-    specialInstructions: "",
-    flightNumber: "",
-  });
+  const [formData, setFormData] = useState<PassengerInfo>(
+    passengerDraft ?? {
+      fullName: "",
+      email: "",
+      phone: "",
+      specialInstructions: "",
+      flightNumber: "",
+    },
+  );
 
   const sessionSnapshot = loadBookingSession();
   const bookingData =
@@ -97,7 +105,7 @@ const BookingDetails = () => {
       return;
     }
 
-    if (user) {
+    if (user && !passengerDraft) {
       const fetchUserProfile = async () => {
         try {
           const { data: profile, error } = await supabase
@@ -118,7 +126,7 @@ const BookingDetails = () => {
             }));
           }
         } catch (error) {
-          console.error("Error fetching user profile:", error);
+          console.error("BOOKING_PROFILE_LOAD_FAILED");
         }
       };
 
@@ -130,6 +138,7 @@ const BookingDetails = () => {
     toast,
     t,
     user,
+    passengerDraft,
     bookingData,
     estimatedPrice,
     luggageSurcharge,
@@ -140,7 +149,9 @@ const BookingDetails = () => {
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
   ) => {
     const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
+    const next = { ...formData, [name]: value };
+    setFormData(next);
+    setPassengerDraft(next);
   };
 
   const validateForm = () => {
@@ -197,16 +208,9 @@ const BookingDetails = () => {
         return;
       }
 
-      const updatedBookingData = {
-        ...bookingData,
-        passengerInfo: {
-          fullName: formData.fullName,
-          email: formData.email,
-          phone: formData.phone,
-          specialInstructions: formData.specialInstructions || "",
-          flightNumber: formData.flightNumber || "",
-        },
-      };
+      setPassengerDraft(formData);
+      // Router history and session retain only the bounded intent, never contact.
+      const updatedBookingData = sanitizeBookingData(bookingData);
 
       saveBookingSession({
         bookingData: updatedBookingData,
@@ -223,7 +227,7 @@ const BookingDetails = () => {
         replace: true,
       });
     } catch (error) {
-      console.error("[BookingDetails] Error preparing booking data:", error);
+      console.error("BOOKING_DETAILS_PREPARATION_FAILED");
       toast({
         title: t.common.error,
         description: t.booking.errors.bookingCreationError,
