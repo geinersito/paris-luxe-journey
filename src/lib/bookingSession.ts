@@ -26,7 +26,6 @@ const ALLOWED_BOOKING_KEYS = [
   "vehicle_id",
   "vehicleType",
   "flight_number",
-  "address_details",
 ] as const;
 
 export interface BookingSessionSnapshot {
@@ -42,7 +41,9 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const isBookingScalar = (value: unknown): value is BookingScalar =>
   value === null || ["string", "number", "boolean"].includes(typeof value);
 
-const sanitizeBookingData = (value: unknown): SessionBookingData | null => {
+export const sanitizeBookingData = (
+  value: unknown,
+): SessionBookingData | null => {
   if (!isRecord(value)) {
     return null;
   }
@@ -127,17 +128,17 @@ export const loadBookingSession = (): BookingSessionSnapshot | null => {
       return null;
     }
 
-    if (Date.now() - savedAt > BOOKING_SESSION_TTL_MS) {
+    if (savedAt > Date.now() || Date.now() - savedAt > BOOKING_SESSION_TTL_MS) {
       clearBookingSession();
       return null;
     }
 
-    return {
-      bookingData,
-      estimatedPrice,
-      luggageSurcharge,
-      savedAt,
-    };
+    const snapshot = { bookingData, estimatedPrice, luggageSurcharge, savedAt };
+    // Remove legacy extra/private fields without renewing the original TTL.
+    const safeRaw = JSON.stringify(snapshot);
+    if (raw !== safeRaw)
+      window.sessionStorage.setItem(BOOKING_SESSION_KEY, safeRaw);
+    return snapshot;
   } catch {
     clearBookingSession();
     return null;
