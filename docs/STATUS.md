@@ -2,6 +2,14 @@
 
 Estado operativo rapido para saber "donde estamos" en menos de 30 segundos.
 
+## Disney Fast Track — 04: viajeros y dispositivos infantiles (2026-11-30)
+
+- Main verificado `0b33a95b996e67b7ac78e59254abe90131ce4e59`; #275–277 integradas. Nuevo GO expreso limitado a estas pantallas/4 micro-PRs Draft apiladas 04 → 05 → 06 → 07; sin merge. Slice actual `DISNEY-FAST-TRACK-TRAVELLERS-04`, rama `feat/disney-04-travellers`.
+- Tipos F1 solo mediante import type; adultos/menores 1–8 total, dispositivo/proveedor explícitos. Edad opcional solo para silla/alzador del operador, retirada al dejar de ser necesaria; sin nombres, nacimiento, peso/altura ni selección automática. Misma marca, español/móvil; solo memoria React y tipos F1 borrados del runtime. Sin contacto, almacenamiento, analytics, SW, Google, WhatsApp ni dependencias financieras.
+- Tipos/lint/build independiente y 7 rechazos de imports PASS locales; R1 específico A recorrido, B recarga limpia, C legacy corrupto/caducado ignorado, D vuelta entre pasos conservada, con sintéticos. Evidencia/capturas y CI del HEAD exacto se publican en la Draft; no equivale a aceptación ni dispensa R1/R2 legacy.
+- #262 P0 abierto/R2 HOLD independiente; #264–274 intactas/Draft, F1 y WA1 intactos, F2 aplazado. Sin checkout antiguo, bases de datos, Supabase, pagos, tarifas, DNS, publicación, despliegue ni datos reales.
+- Próximos 3: (1) completar las Drafts del alcance 04–07 y sus gates exactos; (2) validar recorrido consolidado y dejar Evidence Pack/preview local para revisión del propietario; (3) mantener merge/Places/WhatsApp/publicación pendientes de GO específico.
+
 ## Disney Fast Track — integración controlada 01–03 (2026-11-30)
 
 - GO expreso del propietario para #275 → #276 → #277, con HEAD/base/CI y árbol resultante antes de cada merge. Base main de este cierre: `b8bc02f692182d054b1ca8f89cdc7686862f7998`; #275 integrada en `4556b977`, #276 en `b8bc02f`. [Evidencia consolidada y SHA final](https://github.com/geinersito/paris-luxe-journey/pull/277#issue-6691532947). Este cierre se hace efectivo en main al integrar #277; no anticipa sus pruebas post-merge.
