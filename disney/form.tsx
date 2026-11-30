@@ -4,6 +4,7 @@ import { BaggageFields, newBaggage } from "./baggage";
 import { LocalReview, type LocalLeg as ReviewLeg } from "./review";
 import { FlightFields, flightForTrip, flightErrors, type LocalFlight } from "./flight";
 import PlaceField from "./PlaceField";
+import { WhatsAppPrivacy } from "./WhatsAppAction";
 import { configuredPlaces, type PlaceSelection, type PlacesClient } from "./places";
 
 type TripField = "origin" | "destination" | "date" | "time";
@@ -99,6 +100,7 @@ export default function TripScreen({ places = defaultPlaces }: { places?: Places
           <h2 ref={heading} tabIndex={-1} id="form-title" className="font-display text-2xl text-secondary">{["", "Tu trayecto", "¿Quiénes viajan?", "Tu equipaje", "Revisa tu solicitud"][step]}</h2>
           <span className="rounded-full bg-muted px-3 py-1 text-xs text-muted-foreground">Paso {step} de 4</span>
         </div>
+        {step === 1 && <WhatsAppPrivacy />}
         {legs.map((leg, index) => leg.flightNotice && <p key={index} role="status" className="mb-3 text-sm text-muted-foreground">{index ? "Vuelta" : "Ida"}: {leg.flightNotice}</p>)}
         {step === 1 && <form ref={form} noValidate autoComplete="off" onSubmit={reviewTrips}>
           <p id="manual-help" className="mb-5 text-sm leading-relaxed text-muted-foreground">Escribe cualquier alojamiento, dirección o punto de recogida.</p>

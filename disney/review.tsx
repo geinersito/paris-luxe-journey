@@ -1,4 +1,5 @@
 import React from "react";
+import { WhatsAppAction } from "./WhatsAppAction";
 import type { PlaceSelection } from "./places";
 import type { Party } from "./party";
 import { baggageLabels, type Baggage } from "./baggage";
@@ -36,7 +37,8 @@ export function LocalReview({ legs, onEdit }: { legs: LocalLeg[]; onEdit: (step:
       <dl className="mt-1 space-y-1 text-sm">{baggageLabels.map(([key, label]) => <div key={key} className="flex flex-wrap justify-between gap-x-4"><dt>{label}</dt><dd>{baggage[key] ?? "Por confirmar"}</dd></div>)}</dl>
       <div className="mt-3"><button type="button" onClick={() => onEdit(3)} className={editStyle}>Editar equipaje de {index ? "vuelta" : "ida"}</button></div>
     </section>)}
-    <p className="rounded-lg bg-muted p-4 text-sm leading-relaxed">Solicitud sin enviar. Disponibilidad, precio, capacidad, horarios y dispositivos sujetos a confirmación personal.</p>
-    <p className="text-sm text-muted-foreground">El envío estará disponible más adelante. No se ha creado ninguna reserva.</p>
+    <p className="rounded-lg bg-muted p-4 text-sm leading-relaxed">Solicitud preparada. Disponibilidad, precio, capacidad, horarios y dispositivos sujetos a confirmación personal.</p>
+    <WhatsAppAction legs={legs} />
+    <p className="text-xs text-muted-foreground">No se ha creado ninguna reserva.</p>
   </section>;
 }
