@@ -2,6 +2,14 @@
 
 Estado operativo rapido para saber "donde estamos" en menos de 30 segundos.
 
+## Disney Fast Track — 08a vuelo local en Draft (2026-11-30)
+
+- GO del propietario limitado a desarrollar/probar/abrir dos Drafts 08a–08b; sin merge. Main base verificado: `adbcfe75ee5e996df3cb5263f9164b541d4de0ad`. Captura 08a: commit `87711ed`, rama `feat/disney-08a-flight-local`; revisión/regresiones 08b pendientes, aceptar ambas juntas antes de integrar.
+- Vuelo opcional por tramo ORY/CDG/BVA: número normalizado, llegada/salida prevista y recogida independientes. Ambos aeropuertos exigen elegir movimiento si se aporta vuelo. Cambiar aeropuerto asociado/movimiento borra solo ese vuelo con aviso; quitar vuelta descarta sus datos. Memoria React, F1 solo import type, sin cambiar contrato ni WA1.
+- Tipos/lint y 5 regresiones existentes PASS; build aislado/7 imports prohibidos/CSP PASS. R1 propio A/B/C/D: 10 observaciones sintéticas de captura/volver/recarga/legacy; revisión de vuelo aún no implementada en 08a. Lint: 0 errores, 6 avisos fast-refresh (3 previos y 3 por helpers de vuelo junto a su componente). Evidencias/CI exacta se entregan en GitHub; no dispensa legacy/R2.
+- #262 P0 abierto/R2 HOLD independiente; #264–274 Draft e intactas, WA1 sin integrar, F2 aplazado. Sin Google, WhatsApp, checkout, Supabase/DB, pagos, tarifas, datos reales, DNS, publicación o despliegue.
+- Próximos 3: (1) 08b revisión de vuelo/regresiones y R1 visual del conjunto; (2) revisión del propietario de ambas Drafts/Evidence Pack, sin merge; (3) GO separado Places/manual y posterior WhatsApp/privacidad de direcciones exactas.
+
 ## Disney Fast Track — cierre de integración 04–07 (2026-11-30)
 
 - GO expreso del propietario para #278 → #279 → #280 → #281, con HEAD/base/CI/árbol antes de cada merge. Base main de este cierre: `11eb8a0683c49ad1fffc566160e7d194e3b6d656`. #278 integrada en `54af2e2`, #279 en `5040769`, #280 en `11eb8a0`; cierre 07 efectivo en main al integrar #281. [SHA final y Evidence Pack](https://github.com/geinersito/paris-luxe-journey/pull/281#issue-6696172891), sin anticipar pruebas post-merge en este commit.
