@@ -98,12 +98,77 @@ test("ignora legacy sintético, no transmite datos y un montaje nuevo empieza li
   const fetch = vi.fn(); vi.stubGlobal("fetch", fetch);
   sessionStorage.setItem("plj.booking.snapshot.v1", "{");
   localStorage.setItem("paris_luxe_booking_data", "SYNTHETIC_PRIVATE_ADDRESS");
-  const first = render(<TripScreen />); fillTrip(); next(); bags(); review(); first.unmount();
+  const first = render(<TripScreen />); fillTrip(); set("leg-0-flight-number", "XX1234"); next(); bags(); review(); first.unmount();
   render(<TripScreen />);
   expect(field("leg-0-destination")).toHaveValue("");
+  expect(field("leg-0-flight-number")).toHaveValue("");
   expect(screen.queryByText("SYNTHETIC_PRIVATE_ADDRESS")).toBeNull();
   expect(sessionStorage.getItem("plj.booking.snapshot.v1")).toBe("{");
   expect(localStorage.getItem("paris_luxe_booking_data")).toBe("SYNTHETIC_PRIVATE_ADDRESS");
   expect(sessionStorage.length).toBe(1); expect(localStorage.length).toBe(1);
   expect(fetch).not.toHaveBeenCalled();
+});
+
+const fillFlight = (index = 0, date = "2030-12-15", time = "23:50") => {
+  set(`leg-${index}-flight-number`, index ? "ZZ987" : "xx 1234");
+  set(`leg-${index}-flight-date`, date); set(`leg-${index}-flight-time`, time);
+};
+
+test("vuelo opcional normalizado y medianoche conservan recogida y revisión editables", () => {
+  render(<TripScreen />); fillTrip(); set("leg-0-time", "01:10"); fillFlight(); next(); bags(); review();
+  expect(summary("ida").getByText("Número de vuelo: XX1234")).toBeVisible();
+  expect(summary("ida").getByText(/Llegada prevista: 15\/12\/2030 · 23:50/)).toBeVisible();
+  expect(summary("ida").getByText(/Recogida solicitada: 16\/12\/2030 · 01:10/)).toBeVisible();
+  click("Editar trayecto de ida"); set("leg-0-time", "02:10");
+  expect(field("leg-0-flight-time")).toHaveValue("23:50"); click("Volver a la revisión");
+  expect(summary("ida").getByText(/Recogida solicitada: 16\/12\/2030 · 02:10/)).toBeVisible();
+  click("Editar trayecto de ida"); set("leg-0-flight-number", ""); set("leg-0-flight-date", ""); set("leg-0-flight-time", ""); click("Volver a la revisión");
+  expect(summary("ida").getByText("Número de vuelo: Por confirmar")).toBeVisible();
+  expect(summary("ida").getByText(/Fecha por confirmar · Hora por confirmar/)).toBeVisible();
+});
+
+test("valida formato de vuelo y fecha independiente con foco, admitiendo hora desconocida", () => {
+  render(<TripScreen />); fillTrip(); set("leg-0-flight-number", "inválido"); next();
+  expect(field("leg-0-flight-number")).toHaveFocus();
+  set("leg-0-flight-number", "XX1234"); set("leg-0-flight-time", "10:00"); next();
+  expect(field("leg-0-flight-date")).toHaveFocus();
+  set("leg-0-flight-date", "2030-02-30"); next();
+  expect(field("leg-0-flight-date")).toHaveAttribute("aria-invalid", "true");
+  set("leg-0-flight-date", "2030-12-15"); set("leg-0-flight-time", ""); next(); bags(); review();
+  expect(summary("ida").getByText(/15\/12\/2030 · Hora por confirmar/)).toBeVisible();
+});
+
+test.each(["2030-03-31", "2030-10-27"])("señala cambio horario %s sin convertir vuelo ni recogida", date => {
+  render(<TripScreen />); fillTrip(0, date); set("leg-0-time", "04:30"); fillFlight(0, date, "02:30");
+  expect(screen.getByText(/Hora de vuelo inexistente o ambigua/)).toBeVisible(); next(); bags(); review();
+  expect(summary("ida").getByText(/Hora de vuelo inexistente o ambigua/)).toBeVisible();
+  click("Editar trayecto de ida"); expect(field("leg-0-flight-time")).toHaveValue("02:30");
+  expect(field("leg-0-time")).toHaveValue("04:30"); set("leg-0-flight-time", "04:00");
+  expect(screen.queryByText(/Hora de vuelo inexistente o ambigua/)).toBeNull();
+});
+
+test("vuelos ORY/BVA independientes, limpieza al cambiar aeropuerto y al reponer vuelta", () => {
+  render(<TripScreen />); fillTrip(); fillFlight(); fireEvent.click(screen.getByRole("checkbox", { name: "Añadir vuelta" }));
+  fillTrip(1, "2030-12-18"); set("leg-1-destination", "Beauvais (BVA)"); fillFlight(1, "2030-12-18", "14:00"); next(); bags(); review();
+  expect(summary("ida").getByText("Número de vuelo: XX1234")).toBeVisible();
+  expect(summary("vuelta").getByText("Número de vuelo: ZZ987")).toBeVisible();
+  expect(summary("vuelta").getByText(/Salida prevista: 18\/12\/2030 · 14:00/)).toBeVisible();
+  click("Editar trayecto de vuelta"); set("leg-1-destination", "Charles de Gaulle (CDG)");
+  expect(field("leg-1-flight-number")).toHaveValue(""); expect(field("leg-0-flight-number")).toHaveValue("XX1234");
+  expect(field("leg-1-time")).toHaveValue("11:30"); expect(screen.getByText(/Se han borrado los datos del vuelo/)).toBeVisible();
+  fillFlight(1); fireEvent.click(screen.getByRole("checkbox", { name: "Añadir vuelta" })); fireEvent.click(screen.getByRole("checkbox", { name: "Añadir vuelta" }));
+  expect(field("leg-1-flight-number")).toBeNull(); fillTrip(1, "2030-12-18");
+  expect(field("leg-1-flight-number")).toHaveValue(""); expect(field("leg-0-flight-number")).toHaveValue("XX1234");
+});
+
+test("dos aeropuertos requieren movimiento explícito y no conservan vuelo obsoleto", () => {
+  render(<TripScreen />); fillTrip(); fillFlight(); set("leg-0-destination", "Beauvais (BVA)");
+  expect(field("leg-0-flight-movement")).toHaveValue(""); expect(field("leg-0-flight-number")).toHaveValue("");
+  set("leg-0-flight-number", "XX1234"); next(); expect(field("leg-0-flight-movement")).toHaveFocus();
+  set("leg-0-flight-movement", "arrival"); fillFlight(); set("leg-0-flight-movement", "departure");
+  expect(field("leg-0-flight-number")).toHaveValue(""); expect(field("leg-0-flight-date")).toHaveValue("");
+  fillFlight(); set("leg-0-origin", "SINTÉTICO · 20 rue Exemple");
+  expect(field("leg-0-flight-number")).toHaveValue("XX1234");
+  set("leg-0-destination", "SINTÉTICO · 22 rue Exemple"); expect(field("leg-0-flight-number")).toBeNull(); next(); bags(); review();
+  expect(summary("ida").queryByText(/Número de vuelo/)).toBeNull(); expect(screen.getByText(/Solicitud sin enviar/)).toBeVisible();
 });
