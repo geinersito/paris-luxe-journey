@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="referrer" content="no-referrer" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'none'; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+    <title>Orly · Disneyland Paris | Paris Elite Services</title>
+    <link rel="icon" href="../public/favicon.ico" />
+  </head>
+  <body class="bg-background font-sans text-foreground">
+    <div id="disney-root"></div>
+    <noscript>Activa JavaScript para ver este espacio de Paris Elite Services.</noscript>
+    <script type="module">
+      import React from "react";
+      import { createRoot } from "react-dom/client";
+      import "../src/index.css";
+
+      const el = React.createElement;
+      createRoot(document.getElementById("disney-root")).render(
+        el("main", {
+          className: "mx-auto flex min-h-screen max-w-4xl flex-col justify-center px-6 py-12",
+          id: "contenido",
+        },
+          el("p", { className: "mb-8 text-sm font-semibold uppercase tracking-widest text-primary" }, "Paris Elite Services"),
+          el("p", { className: "mb-4 text-sm uppercase tracking-widest text-muted-foreground" }, "Orly · Disneyland Paris"),
+          el("h1", { className: "max-w-2xl font-display text-fluid-4xl leading-tight" }, "Tu próximo traslado, con atención personal."),
+          el("p", { className: "mt-6 max-w-xl text-base leading-relaxed text-muted-foreground" }, "Estamos preparando este espacio para tus solicitudes de traslado."),
+          el("p", { className: "mt-10 border-t border-border pt-6 text-sm text-muted-foreground" }, "Disponibilidad y precio sujetos a confirmación personal."),
+        ),
+      );
+    </script>
+  </body>
+</html>
