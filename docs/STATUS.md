@@ -2,6 +2,12 @@
 
 Estado operativo rapido para saber "donde estamos" en menos de 30 segundos.
 
+## #262 — ubicaciones/caché, HOLD (2026-11-30)
+
+- main verificado `ff62a12285aa202d053f37604394fdbb747eded2`; GO limitado para corregir proyección/caché, solo sintéticos. Slice 06 `fix/262-06-location-projection`, dependiente de #270; no reescribe #266–#270. #262 P0/DOING, sin merge/reactivación/despliegue/WA2.
+- Proyección persistible: códigos públicos exactos ya existentes, valores con formato validado y UUID; sin nombres, direcciones, contacto ni metadatos libres. Una ubicación privada invalida/retira el snapshot anterior. Direcciones permanecen fuera de WhatsApp WA1, F1 intacto, F2 DEFERRED.
+- Próximos 3: (1) caché solo RAM y sin claves privadas; (2) conservar recorrido privado solo en memoria sin history/snapshot; (3) regresiones, smoke y Evidence Pack. Idempotencia de extremo a extremo y ausencia global de autodeploy siguen NO ACREDITADAS: HOLD.
+
 ## #262 — corrección R2 preparada, sin merge (2026-11-29)
 
 - main `ff62a12285aa202d053f37604394fdbb747eded2`; GO limitado del propietario para #262 y pérdida de campos al volver. Cinco slices independientes de WA1, ≤4 archivos/<200 netas cada uno: `fix/262-01-memory-lifecycle` → `02-back-form` → `03-success-cleanup` → `04-safe-logs` → `05-regressions` (todos con prefijo `fix/262-`). Sin activar legacy, pagos reales, despliegue o WA2.
