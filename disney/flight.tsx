@@ -1,16 +1,22 @@
 import React from "react";
 import type { FamilyLeg } from "../src/types/familyBooking";
+import type { PlaceSelection } from "./places";
 
 type Flight = NonNullable<FamilyLeg["flight"]>;
 export type LocalFlight = Omit<Flight, "movement"> & { movement: Flight["movement"] | "" };
-type Route = { origin: string; destination: string };
-const airport = (value: string) => ["Orly (ORY)", "Charles de Gaulle (CDG)", "Beauvais (BVA)"].find(a => a.toLowerCase() === value.trim().toLowerCase());
+type Route = { origin: string; destination: string; places?: Partial<Record<"origin" | "destination", PlaceSelection>> };
+const manualAirports = new Map([["orly (ory)", "ORY"], ["charles de gaulle (cdg)", "CDG"], ["beauvais (bva)", "BVA"]]);
+const airport = (trip: Route, key: "origin" | "destination") => {
+  const point = trip.places?.[key];
+  if (point) return point.airport;
+  return manualAirports.get(trip[key].trim().toLowerCase());
+};
 export function flightForTrip(trip: Route, previousTrip?: Route, previous?: LocalFlight): LocalFlight | undefined {
-  const origin = airport(trip.origin), destination = airport(trip.destination);
+  const origin = airport(trip, "origin"), destination = airport(trip, "destination");
   if (!origin && !destination) return undefined;
-  const bothBefore = previousTrip && airport(previousTrip.origin) && airport(previousTrip.destination);
+  const bothBefore = previousTrip && airport(previousTrip, "origin") && airport(previousTrip, "destination");
   const movement = origin && destination ? (bothBefore ? previous?.movement ?? "" : "") : origin ? "arrival" : "departure";
-  const sameAirport = previousTrip && (movement ? airport(trip[movement === "arrival" ? "origin" : "destination"]) === airport(previousTrip[movement === "arrival" ? "origin" : "destination"]) : origin === airport(previousTrip.origin) && destination === airport(previousTrip.destination));
+  const sameAirport = previousTrip && (movement ? airport(trip, movement === "arrival" ? "origin" : "destination") === airport(previousTrip, movement === "arrival" ? "origin" : "destination") : origin === airport(previousTrip, "origin") && destination === airport(previousTrip, "destination"));
   return previous && movement === previous.movement && sameAirport ? previous : { movement, number: null, scheduled: null };
 }
 export function flightErrors(prefix: string, flight?: LocalFlight) {
@@ -47,12 +53,12 @@ export function FlightFields({ prefix, trip, value, onChange, errors }: { prefix
   return <fieldset className="mt-5 min-w-0 border-t border-border pt-4">
     <legend className="font-semibold">Datos del vuelo (opcionales)</legend>
     <p id={id("help")} className="mt-2 text-xs text-muted-foreground">El vuelo y la recogida tienen horarios independientes. Puedes dejarlos por confirmar. Al cambiar aeropuerto o movimiento se borran los datos del vuelo asociado.</p>
-    {airport(trip.origin) && airport(trip.destination) ? <>
+    {airport(trip, "origin") && airport(trip, "destination") ? <>
     <label htmlFor={id("movement")} className="mt-4 block text-sm font-semibold">Movimiento del vuelo</label>
     <select id={id("movement")} name={id("movement")} value={value.movement} className={fieldStyle} aria-invalid={!!errors[id("movement")]} aria-describedby={`${id("movement")}-error ${id("help")}`} onChange={event => onChange({ movement: event.target.value as LocalFlight["movement"], number: null, scheduled: null })}>
       <option value="">Por confirmar</option>
-      <option value="arrival" disabled={!airport(trip.origin)}>Llegada a París</option>
-      <option value="departure" disabled={!airport(trip.destination)}>Salida de París</option>
+      <option value="arrival" disabled={!airport(trip, "origin")}>Llegada a París</option>
+      <option value="departure" disabled={!airport(trip, "destination")}>Salida de París</option>
     </select>
     <p id={`${id("movement")}-error`} className="text-sm text-destructive">{errors[id("movement")]}</p>
     </> : <p className="mt-3 text-sm font-semibold">{value.movement === "arrival" ? "Llegada a París" : "Salida de París"}</p>}
