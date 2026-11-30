@@ -2,6 +2,14 @@
 
 Estado operativo rapido para saber "donde estamos" en menos de 30 segundos.
 
+## Disney Fast Track — 08b revisión de vuelo en Draft (2026-11-30)
+
+- Main sin cambios: `adbcfe75ee5e996df3cb5263f9164b541d4de0ad`. GO del propietario solo para desarrollar/probar/abrir 08a–08b Draft; sin merge. [08a #282](https://github.com/geinersito/paris-luxe-journey/pull/282), HEAD `fca1e27`; 08b apilada sobre esa rama, captura/revisión commit `4c0ff77` + cierre documental, pendiente de aceptación conjunta.
+- Revisión ES por tramo con número de vuelo, llegada/salida prevista y recogida diferenciadas; desconocidos explícitos, DST señalado sin convertir ni calcular recogidas. ORY/CDG/BVA y cambio de aeropuerto/movimiento sin arrastrar datos obsoletos. Edición conserva datos, quitar/reponer vuelta limpia solo ese tramo. Sin seguimiento de vuelo ni reserva creada.
+- Tipos/lint/build propio/7 imports prohibidos/CSP PASS; 11 regresiones Disney (6 casos nuevos, incluidos ambos cambios horarios) y 125 tests existentes PASS locales. R1 propio A/B/C/D del conjunto: 16 observaciones funcionales + 8 responsive a anchos efectivos 320/390/1280, sin overflow ni errores de consola del producto; sin red externa, SW/analytics o escrituras de storage. Se conserva evidencia previa 08a de 10 observaciones; no se suma como repetición de 08b. Un selector del test de edición se corrigió al nombre real «Volver a la revisión», sin cambio runtime. Lint 0 errores/6 avisos fast-refresh documentados; CI exacta y capturas/ZIP en Evidence Pack GitHub de 08b. No dispensa legacy/R2.
+- F1/WA1 intactos, #264–274 Draft y #262 abierto/P0 con R2 HOLD independiente; F2 aplazado. Sin Google/WhatsApp, checkout, Supabase/DB, pagos, tarifas, datos reales, DNS, publicación o despliegue.
+- Próximos 3: (1) revisión visual del propietario de ambas Drafts/Evidence Pack; (2) integración 08a → 08b solo tras GO expreso y nuevos HEAD/base/CI/árbol/autodespliegue; (3) GO separado Places/manual y después WhatsApp/privacidad de direcciones exactas.
+
 ## Disney Fast Track — 08a vuelo local en Draft (2026-11-30)
 
 - GO del propietario limitado a desarrollar/probar/abrir dos Drafts 08a–08b; sin merge. Main base verificado: `adbcfe75ee5e996df3cb5263f9164b541d4de0ad`. Captura 08a: commit `87711ed`, rama `feat/disney-08a-flight-local`; revisión/regresiones 08b pendientes, aceptar ambas juntas antes de integrar.
