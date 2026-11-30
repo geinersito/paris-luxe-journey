@@ -357,4 +357,60 @@ describe("BookingContext", () => {
     sessionStorage.setItem(BOOKING_SESSION_KEY, "{bad-json");
     expect(loadBookingSession()).toBeNull();
   });
+  const privatePoint =
+    "SYNTHETIQUE_PRIVEE_262 — 99 voie fictive, appartement Z";
+  test.each([privatePoint, "99 rue ORY, appartement Z"])(
+    "private route bypasses cache without persisting: %s",
+    async (pickup) => {
+      mockCalculatePrice.mockResolvedValue(100);
+      const { result } = renderHook(() => useBooking(), {
+        wrapper: BookingProvider,
+      });
+      await act(async () => {
+        await result.current.calculatePrice(pickup, "ORY", 2);
+      });
+      await act(async () => {
+        await result.current.calculatePrice(pickup, "ORY", 2);
+      });
+      expect(mockCalculatePrice).toHaveBeenCalledTimes(2);
+      expect(localStorage.getItem("paris_luxe_price_cache")).toBeNull();
+    },
+  );
+  test("purges legacy private cache and keeps public cache only within the current mount", async () => {
+    mockCalculatePrice.mockResolvedValue(100);
+    localStorage.setItem(
+      "paris_luxe_price_cache",
+      JSON.stringify({ [privatePoint]: { price: 100, timestamp: Date.now() } }),
+    );
+    localStorage.setItem("unrelated", "keep");
+    const first = renderHook(() => useBooking(), { wrapper: BookingProvider });
+    expect(localStorage.getItem("paris_luxe_price_cache")).toBeNull();
+    for (let i = 0; i < 2; i++)
+      await act(async () => {
+        await first.result.current.calculatePrice("ORY", "DISNEY", 2);
+      });
+    expect(mockCalculatePrice).toHaveBeenCalledTimes(1);
+    first.unmount();
+    const second = renderHook(() => useBooking(), { wrapper: BookingProvider });
+    await act(async () => {
+      await second.result.current.calculatePrice("ORY", "DISNEY", 2);
+    });
+    expect(mockCalculatePrice).toHaveBeenCalledTimes(2);
+    expect(localStorage.getItem("paris_luxe_price_cache")).toBeNull();
+    expect(localStorage.getItem("unrelated")).toBe("keep");
+  });
+  test("new private memory intent invalidates a previous public snapshot", async () => {
+    saveBookingSession({ bookingData: intent, estimatedPrice: 100 });
+    const { result } = renderHook(() => useBooking(), {
+      wrapper: BookingProvider,
+    });
+    await act(async () => {
+      await result.current.updateBookingData({
+        ...intent,
+        pickup: privatePoint,
+      });
+    });
+    expect(result.current.bookingData?.pickup).toBe(privatePoint);
+    expect(loadBookingSession()).toBeNull();
+  });
 });
