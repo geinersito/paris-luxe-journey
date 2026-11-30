@@ -2,6 +2,14 @@
 
 Estado operativo rapido para saber "donde estamos" en menos de 30 segundos.
 
+## Disney Fast Track — entrada aislada 01 (2026-11-30)
+
+- main `ff62a12285aa202d053f37604394fdbb747eded2`. GO del propietario limitado a desarrollar/probar/abrir Draft de `DISNEY-FAST-TRACK-ISOLATION-01`, rama `feat/disney-01-isolated-entry`. Objetivo `disney.eliteparistransfer.com`; no configurado/publicado.
+- Dos archivos técnicos: HTML con bootstrap mínimo y build propio (`node node_modules/vite/bin/vite.js build --config vite.disney.config.ts` → `dist-disney/`). Reutiliza CSS/fuentes/favicon; sin App/providers, checkout, Stripe, Supabase, SW, datos del cliente o analytics. CSP sin conexiones y guard de módulos del artefacto; no formulario, Google ni WhatsApp activos.
+- R1 específico de esta entrada PASS: A render/artefacto/red; B refresh directo; C ignora storage legacy sintético corrupto/caducado sin borrarlo; D Back/Forward propio sin restaurar estado legacy. 10 observaciones desktop/móvil, 0 recursos externos/SW/analytics/escrituras del producto; CSP bloquea fetch/worker en fixture separado. 7 rechazos de imports, 125 frontend, 18 Deno offline, tipos app/root/config y build Disney PASS. No acredita el formulario futuro ni dispensa R1/R2 antiguo. Evidence Pack local `outputs/Disney-01-isolated-entry-20261130/`; CI remota y revisión pendientes.
+- #262 P0/DOING y plan R2 en HOLD independiente; #266–#274 siguen Draft sin merge. F1 y WA1 intactos, sin ampliar direcciones privadas; F2 DEFERRED. Google Places y manual siguen requisitos futuros, sin activación. Sin DNS, claves, migraciones, despliegue, publicación ni operaciones reales.
+- Próximos 3: (1) revisar/aceptar esta entrada con evidencia R1 propia; (2) tras GO separado, continuar formulario/Places con modo manual y cerrar proyección de direcciones; (3) comprobar cookies padre, hosting/automatismos y gates completos antes de cualquier publicación autorizada.
+
 ## SSOT
 
 - Plan backlog (canonical): `docs/plan/IMPROVEMENTS.md`
