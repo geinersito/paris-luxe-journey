@@ -3,14 +3,25 @@
 Estado operativo rapido para saber "donde estamos" en menos de 30 segundos.
 
 <!-- DISNEY09-INTEGRATION-BEGIN -->
-## Disney Fast Track — integración 09 en curso (2026-11-30)
+## Disney Fast Track — cierre de integración 09 (2026-11-30)
 
-- GO expreso del propietario para #284 → #288, sincronización secuencial con main, ambas CI PASS y verificación de HEAD/padres/árbol antes de cada merge. Main base de este cierre: `783d71630cb1fc045e915719bc4d21e77f648419`. Integradas previamente: #284 → `cb953cb`; #285 → `87ece86`; #286 → `783d716`. Cierre de #287 efectivo al integrar esta PR; no anticipa su resultado ni pruebas posteriores.
-- Item en curso `DISNEY-FAST-TRACK-PLACES-09D`; solo bookkeeping de aceptación/sincronización, runtime/tests/CI preservados frente al candidato aprobado `4d20c9c`. Tipos/lint/build/regresiones previos conservados; CI exactas y smoke R1 consolidado, incluida entrada manual con consultas pendientes, se acreditan de nuevo en el [Evidence Pack de integración](https://github.com/geinersito/paris-luxe-journey/pull/288#issue-6702734673). Sin dispensa legacy.
+- GO expreso del propietario para #284 → #288, sincronización secuencial con main, ambas CI PASS y verificación de HEAD/padres/árbol antes de cada merge. Main base de este cierre: `4d4b01f0496d4d6cdd0bccaa4c0c98d0338c8039`. Integradas previamente: #284 → `cb953cb`; #285 → `87ece86`; #286 → `783d716`; #287 → `4d4b01f`. Cierre de #288 efectivo al integrar esta PR; no anticipa su resultado ni pruebas posteriores.
+- Item en curso `DISNEY-FAST-TRACK-PLACES-09E`; solo bookkeeping de aceptación/sincronización, runtime/tests/CI preservados frente al candidato aprobado `763cbec`. Tipos/lint/build/regresiones previos conservados; CI exactas y smoke R1 consolidado, incluida entrada manual con consultas pendientes, se acreditan de nuevo en el [Evidence Pack de integración](https://github.com/geinersito/paris-luxe-journey/pull/288#issue-6702734673). Sin dispensa legacy.
 - Google real continúa desactivado; la salida retenida usa CSP estricta/connect-src none, sin claves/IDs reales, almacenamiento del cliente, checkout, analytics o SW. #262/P0/R2 HOLD abierto; F1/WA1 intactos, #264–274 sin integrar y F2 aplazado. Sin alcance 10 implementado, WhatsApp, API/facturación, tarifas/DB/pagos, datos reales, DNS, publicación o despliegue. Condiciones de activación Google, logo oficial cuando corresponda y privacidad de direcciones exactas pendientes de GO específico.
-- Próximos 3: (1) #288, deteniéndose ante fallo; (2) propietario revisa formulario/Evidence Pack consolidado; (3) preparar alcance 10 documental, con BVA/privacidad de direcciones y confirmación humana, sin implementación ni activación.
+- Próximos 3: (1) validación consolidada de main y Evidence Pack, deteniéndose ante fallo; (2) propietario revisa formulario/Evidence Pack consolidado; (3) preparar alcance 10 documental, con BVA/privacidad de direcciones y confirmación humana, sin implementación ni activación.
 
 <!-- DISNEY09-INTEGRATION-END -->
+
+## Disney Fast Track — 09e CSP y referrer preparados, activación bloqueada (Draft, 2026-11-30)
+
+- Main base intacto `1f8c58d4969e0c46c515dfacb6601ec97d3d49f3`; commit de este slice `42ac6f6`. GO propietario solo para alcance 09 en micro-PRs Draft: cinco preocupaciones (cliente, campo, conexión/vuelo, regresiones/revisión, CSP/CI), no nuevas funciones comerciales. Sin merge ni activación real.
+- Un perfil condicional deriva CSP HTML/cabeceras y referrer del mismo control de configuración; hosts explícitos, sin wildcards/unsafe. CI prueba ese perfil con valores sintéticos offline y conserva el artefacto manual estricto, sin conexiones externas. Clave/restricciones/cuotas/alertas/EEE y prueba SDK real pendientes de GO específico; no se han configurado.
+- Tipos/lint/build aislado/7 rechazos/CSP PASS locales y 25 regresiones sintéticas PASS. CI exacta y R1 visual completo del conjunto se acreditan en Evidence Pack GitHub; no anticipa ejecuciones posteriores. Lint sin errores/6 avisos fast-refresh documentados. Sin dispensa R1/R2 legacy.
+- #262/P0 y R2 HOLD independientes; F1/WA1 intactos, WA1 sin integrar y F2 aplazado. Sin Google Cloud, API real/facturación, WhatsApp, checkout, DB/pagos/tarifas, datos reales, DNS, publicación o despliegue.
+- Próximos 3: (1) completar/validar los slices 09 autorizados; (2) revisión del propietario de Drafts/Evidence Pack, sin merge; (3) tras aceptar/integrar 09 y su autorización específica, WhatsApp/privacidad de direcciones exactas, sin funciones intermedias.
+
+- Drafts apiladas [#284](https://github.com/geinersito/paris-luxe-journey/pull/284) → [#285](https://github.com/geinersito/paris-luxe-journey/pull/285) → [#286](https://github.com/geinersito/paris-luxe-journey/pull/286) → [#287](https://github.com/geinersito/paris-luxe-journey/pull/287) → [#288](https://github.com/geinersito/paris-luxe-journey/pull/288). Evidence Pack consolidado en #288. La corrección de clic durante carga se propaga con historial normal; CI/R1 se vuelven a exigir sobre los HEAD finales.
+- HOLD de integración/activación: GO actual solo desarrollo y Drafts. CI principal remota de bases feature no se dispara; antes de cualquier merge futuro se deberá sincronizar cada PR con main y exigir CI principal + Disney contra ese HEAD.
 
 ## Disney Fast Track — 09d Regresiones y atribución de ubicaciones (Draft, 2026-11-30)
 
