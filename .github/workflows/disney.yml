@@ -50,6 +50,26 @@ jobs:
             const chunk = { type: 'chunk', modules: { [resolve(path)]: {} } };
             assert.throws(() => guard.generateBundle.call({ error: m => { throw Error(m); } }, {}, { probe: chunk }), /DISNEY_UNAPPROVED_RUNTIME_MODULE/);
           }
+          // Offline profile only. No browser, SDK request, key or billing activation.
+          const synthetic = { DISNEY_PUBLIC_PLACES_ENABLED: 'true', DISNEY_PUBLIC_PLACES_KEY: 'SYNTHETIC_PUBLIC_KEY_NOT_REAL',
+            DISNEY_PUBLIC_PLACES_ORY_ID: 'synthetic-ory', DISNEY_PUBLIC_PLACES_CDG_ID: 'synthetic-cdg', DISNEY_PUBLIC_PLACES_BVA_ID: 'synthetic-bva' };
+          const saved = Object.fromEntries(Object.keys(synthetic).map(k => [k, process.env[k]]));
+          try {
+            Object.assign(process.env, synthetic);
+            await build({ configFile });
+            const preparedHtml = await readFile('dist-disney/index.html', 'utf8');
+            const preparedHeaders = await readFile('dist-disney/.htaccess', 'utf8');
+            const policy = preparedHeaders.match(/Content-Security-Policy "([^"]+)"/)[1];
+            assert.ok(preparedHtml.includes(policy.replace("; frame-ancestors 'none'", '')));
+            assert.ok(preparedHtml.includes('content="strict-origin"') && preparedHeaders.includes('Referrer-Policy "strict-origin"'));
+            assert.ok(policy.includes("script-src 'self' https://maps.googleapis.com https://maps.gstatic.com"));
+            assert.ok(policy.includes('connect-src https://maps.googleapis.com https://places.googleapis.com https://maps.gstatic.com'));
+            assert.ok(!/unsafe-inline|unsafe-eval|\*/.test(policy));
+            assert.ok(policy.includes("worker-src 'none'") && policy.includes("form-action 'none'"));
+          } finally {
+            for (const [key, value] of Object.entries(saved)) if (value === undefined) delete process.env[key]; else process.env[key] = value;
+          }
+          // The retained review artifact is always the default, Google-disabled build.
           const result = await build({ configFile });
           const modules = result.output.filter(o => o.type === 'chunk').flatMap(o => Object.keys(o.modules));
           const html = await readFile('dist-disney/index.html', 'utf8');
@@ -72,9 +92,9 @@ jobs:
           await mkdir('disney-evidence', { recursive: true });
           const evidence = { candidate: process.env.CANDIDATE, node: process.version,
             deniedImports: denied, modules: modules.map(m => m.replaceAll(process.cwd(), '.')),
-            checks: { isolatedBuild: true, negativeImports: 7, csp: true, noServiceWorkerOrSourcemaps: true }, files };
+            checks: { isolatedBuild: true, negativeImports: 7, csp: true, offlineGooglePolicyProfile: true, retainedGoogleDisabled: true, noServiceWorkerOrSourcemaps: true }, files };
           await writeFile('disney-evidence/build.json', JSON.stringify(evidence, null, 2));
-          const summary = `## Disney isolated build: PASS\n\nHEAD: \`${evidence.candidate}\`\n\n- Build propio y guard de módulos: PASS\n- 7 imports prohibidos rechazados: PASS\n- CSP HTML + cabeceras, sin conexiones/workers/form-action: PASS\n- Sin SW, manifest ni sourcemaps: PASS\n- ${Object.keys(files).length} archivos con SHA-256; módulos en build.json.\n\nArtefacto de revisión, sin publicación ni despliegue. No acredita configuración efectiva del hosting ni sustituye R1 manual.\n`;
+          const summary = `## Disney isolated build: PASS\n\nHEAD: \`${evidence.candidate}\`\n\n- Build propio y guard de módulos: PASS\n- 7 imports prohibidos rechazados: PASS\n- CSP HTML + cabeceras, sin conexiones/workers/form-action: PASS\n- Perfil CSP/referrer Google simulado offline: PASS; artefacto retenido con Google desactivado\n- Sin SW, manifest ni sourcemaps: PASS\n- ${Object.keys(files).length} archivos con SHA-256; módulos en build.json.\n\nArtefacto de revisión, sin publicación ni despliegue. No acredita configuración efectiva del hosting ni sustituye R1 manual.\n`;
           await writeFile('disney-evidence/SUMMARY.md', summary);
           await writeFile(process.env.GITHUB_STEP_SUMMARY, summary);
           NODE
