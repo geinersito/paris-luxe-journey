@@ -18,7 +18,7 @@ export default defineConfig({
   envPrefix: "DISNEY_PUBLIC_",
   css: {
     postcss: {
-      plugins: [tailwindcss({ ...brand, content: [resolve(root, "index.html")] }), autoprefixer()],
+      plugins: [tailwindcss({ ...brand, content: [resolve(root, "**/*.{html,ts,tsx}")] }), autoprefixer()],
     },
   },
   build: {

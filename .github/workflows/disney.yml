@@ -1,0 +1,83 @@
+name: Disney isolated build
+on:
+  pull_request:
+    branches: [main, 'feat/disney-*']
+permissions:
+  contents: read
+jobs:
+  disney:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+      - run: npm ci
+      - name: Check Disney types and lint
+        run: |
+          files=(vite.disney.config.ts)
+          if test -f disney/form.tsx; then files+=(disney/form.tsx); fi
+          npx tsc --noEmit --skipLibCheck --moduleResolution bundler --module esnext --target es2022 --jsx react-jsx --esModuleInterop "${files[@]}"
+          npx eslint "${files[@]}"
+      - name: Build and verify the isolated artifact
+        env:
+          CANDIDATE: ${{ github.event.pull_request.head.sha }}
+        run: |
+          node --input-type=module <<'NODE'
+          import { build, loadConfigFromFile } from 'vite';
+          import { readFile, readdir, mkdir, writeFile } from 'node:fs/promises';
+          import { resolve, relative } from 'node:path';
+          import { createHash } from 'node:crypto';
+          import assert from 'node:assert/strict';
+          const configFile = resolve('vite.disney.config.ts');
+          const loaded = await loadConfigFromFile({ command: 'build', mode: 'production' }, configFile);
+          const guard = loaded.config.plugins.find(p => p.name === 'disney-entry-isolation');
+          const denied = ['src/App.tsx', 'src/contexts/BookingContext.tsx', 'src/lib/analytics.ts',
+            'node_modules/@stripe/stripe-js/index.js', 'node_modules/@supabase/supabase-js/index.js',
+            'node_modules/workbox-window/build.js', 'src/service-worker.ts'];
+          for (const path of denied) {
+            const chunk = { type: 'chunk', modules: { [resolve(path)]: {} } };
+            assert.throws(() => guard.generateBundle.call({ error: m => { throw Error(m); } }, {}, { probe: chunk }), /DISNEY_UNAPPROVED_RUNTIME_MODULE/);
+          }
+          const result = await build({ configFile });
+          const modules = result.output.filter(o => o.type === 'chunk').flatMap(o => Object.keys(o.modules));
+          const html = await readFile('dist-disney/index.html', 'utf8');
+          const headers = await readFile('dist-disney/.htaccess', 'utf8');
+          for (const directive of ["connect-src 'none'", "worker-src 'none'", "form-action 'none'"]) {
+            assert.ok(html.includes(directive) && headers.includes(directive), directive);
+          }
+          assert.ok(html.includes('noindex, nofollow') && html.includes('no-referrer'));
+          assert.ok(headers.includes("frame-ancestors 'none'") && headers.includes('no-store'));
+          const files = {};
+          async function walk(dir) {
+            for (const entry of await readdir(dir, { withFileTypes: true })) {
+              const path = resolve(dir, entry.name);
+              if (entry.isDirectory()) await walk(path);
+              else files[relative('dist-disney', path)] = createHash('sha256').update(await readFile(path)).digest('hex');
+            }
+          }
+          await walk('dist-disney');
+          assert.ok(!Object.keys(files).some(p => /(^|\/)(sw\.js|manifest\.webmanifest)$|\.map$/.test(p)));
+          await mkdir('disney-evidence', { recursive: true });
+          const evidence = { candidate: process.env.CANDIDATE, node: process.version,
+            deniedImports: denied, modules: modules.map(m => m.replaceAll(process.cwd(), '.')),
+            checks: { isolatedBuild: true, negativeImports: 7, csp: true, noServiceWorkerOrSourcemaps: true }, files };
+          await writeFile('disney-evidence/build.json', JSON.stringify(evidence, null, 2));
+          const summary = `## Disney isolated build: PASS\n\nHEAD: \`${evidence.candidate}\`\n\n- Build propio y guard de módulos: PASS\n- 7 imports prohibidos rechazados: PASS\n- CSP HTML + cabeceras, sin conexiones/workers/form-action: PASS\n- Sin SW, manifest ni sourcemaps: PASS\n- ${Object.keys(files).length} archivos con SHA-256; módulos en build.json.\n\nArtefacto de revisión, sin publicación ni despliegue. No acredita configuración efectiva del hosting ni sustituye R1 manual.\n`;
+          await writeFile('disney-evidence/SUMMARY.md', summary);
+          await writeFile(process.env.GITHUB_STEP_SUMMARY, summary);
+          NODE
+      - name: Save review evidence (no deployment)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: disney-${{ github.event.pull_request.head.sha }}
+          path: |
+            dist-disney/
+            disney-evidence/
+          include-hidden-files: true # Only generated artifact and evidence, including .htaccess.
+          if-no-files-found: error
+          retention-days: 30
