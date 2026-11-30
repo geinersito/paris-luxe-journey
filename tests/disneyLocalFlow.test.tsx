@@ -315,3 +315,19 @@ test("el cargador SDK es perezoso, recupera fallo y limita los parámetros del s
     (window as unknown as { __disneyPlacesReady: () => void }).__disneyPlacesReady(); await expect(retry).resolves.toEqual([]);
   } finally { append.mockRestore(); }
 });
+
+test("atajo y continuación durante consulta pendiente prevalecen sobre respuesta obsoleta", async () => {
+  let resolve!: (options: PlaceOption[]) => void;
+  const suggest = vi.fn(() => new Promise<PlaceOption[]>(done => { resolve = done; }));
+  render(<TripScreen places={{ attribution: "Sugerencias simuladas", start: () => ({ suggest }) }} />);
+  fillTrip(); fillFlight(); set("leg-0-origin", "SINTÉTICO · pendiente"); await tickPlaces();
+  const airport = screen.getByRole("button", { name: "Beauvais (BVA) como origen de ida" });
+  fireEvent.pointerDown(airport); fireEvent.click(airport);
+  expect(field("leg-0-origin")).toHaveValue("Beauvais (BVA)"); expect(field("leg-0-flight-number")).toHaveValue("");
+  await act(async () => { resolve([{ id: "old", label: syntheticPlace.label, select: async () => syntheticPlace }]); });
+  expect(screen.queryByRole("option")).toBeNull(); expect(field("leg-0-origin")).toHaveValue("Beauvais (BVA)");
+  set("leg-0-destination", "SINTÉTICO · manual pendiente"); await tickPlaces();
+  const continueButton = screen.getByRole("button", { name: "Continuar con viajeros" }); fireEvent.pointerDown(continueButton); fireEvent.click(continueButton);
+  expect(screen.getByRole("heading", { name: "¿Quiénes viajan?" })).toBeVisible(); bags(); review();
+  expect(summary("ida").getByText(/Beauvais \(BVA\) → SINTÉTICO · manual pendiente/)).toBeVisible();
+});
