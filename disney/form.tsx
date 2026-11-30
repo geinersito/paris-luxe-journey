@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { PartyFields, newParty, type Party } from "./party";
+import { BaggageFields, baggageLabels, newBaggage, type Baggage } from "./baggage";
 
 type Trip = { origin: string; destination: string; date: string; time: string };
 const initial: Trip = { origin: "Orly (ORY)", destination: "", date: "", time: "" };
@@ -15,6 +16,7 @@ export default function TripScreen() {
   const [reviewed, setReviewed] = useState(false);
   const [step, setStep] = useState(1);
   const [party, setParty] = useState<Party>(newParty);
+  const [baggage, setBaggage] = useState<Baggage>(newBaggage);
   const heading = useRef<HTMLHeadingElement>(null);
   const lastStep = useRef(step);
   useEffect(() => { if (step !== lastStep.current) heading.current?.focus(); lastStep.current = step; }, [step]);
@@ -57,7 +59,7 @@ export default function TripScreen() {
       </section>
       <section aria-labelledby="form-title" className="min-w-0 rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-7">
         <div className="mb-5 flex items-center justify-between gap-3">
-          <h2 ref={heading} tabIndex={-1} id="form-title" className="font-display text-2xl text-secondary">{step === 1 ? "Tu trayecto" : "¿Quiénes viajan?"}</h2>
+          <h2 ref={heading} tabIndex={-1} id="form-title" className="font-display text-2xl text-secondary">{["", "Tu trayecto", "¿Quiénes viajan?", "Tu equipaje"][step]}</h2>
           <span className="rounded-full bg-muted px-3 py-1 text-xs text-muted-foreground">Paso {step} de 4</span>
         </div>
         {step === 1 && <form ref={form} noValidate autoComplete="off" onSubmit={review}>
@@ -90,7 +92,14 @@ export default function TripScreen() {
           <PartyFields value={party} onChange={value => { setParty(value); setReviewed(false); }} />
           <div className="mt-6 flex flex-wrap gap-3">
             <button type="button" onClick={() => { setStep(1); setReviewed(false); }} className="min-h-12 rounded-lg border border-border px-5">Volver al trayecto</button>
-            <button type="button" onClick={() => setReviewed(true)} className="min-h-12 rounded-lg bg-primary px-5 font-semibold text-primary-foreground">Revisar viajeros</button>
+            <button type="button" onClick={() => { setStep(3); setReviewed(false); }} className="min-h-12 rounded-lg bg-primary px-5 font-semibold text-primary-foreground">Continuar con equipaje</button>
+          </div>
+        </div>}
+        {step === 3 && <div>
+          <BaggageFields value={baggage} onChange={value => { setBaggage(value); setReviewed(false); }} />
+          <div className="mt-6 flex flex-wrap gap-3">
+            <button type="button" onClick={() => { setStep(2); setReviewed(false); }} className="min-h-12 rounded-lg border border-border px-5">Volver a viajeros</button>
+            <button type="button" onClick={() => setReviewed(true)} className="min-h-12 rounded-lg bg-primary px-5 font-semibold text-primary-foreground">Revisar solicitud</button>
           </div>
         </div>}
         {reviewed && <section role="status" aria-label="Resumen del trayecto" className="mt-5 break-words rounded-lg border border-border bg-muted p-4 text-sm leading-relaxed">
@@ -98,6 +107,7 @@ export default function TripScreen() {
           <p className="mt-2">{trip.origin} → {trip.destination}</p>
           <p>{trip.date.split("-").reverse().join("/")} · {trip.time} (París)</p>
           <p>{party.adults} adultos · {party.children.length} menores · Dispositivos y capacidad por confirmar.</p>
+          {baggageLabels.map(([key, label]) => <p key={key}>{label}: {baggage[key] ?? "Por confirmar"}</p>)}
           <p className="mt-2 text-muted-foreground">Solicitud sin enviar. Disponibilidad y precio sujetos a confirmación personal.</p>
         </section>}
       </section>
