@@ -19,10 +19,17 @@ jobs:
       - run: npm ci
       - name: Check Disney types and lint
         run: |
-          files=(vite.disney.config.ts)
-          if test -f disney/form.tsx; then files+=(disney/form.tsx); fi
+          files=(vite.disney.config.ts disney/*.tsx tests/disneyLocalFlow.test.tsx)
           npx tsc --noEmit --skipLibCheck --moduleResolution bundler --module esnext --target es2022 --jsx react-jsx --esModuleInterop "${files[@]}"
           npx eslint "${files[@]}"
+      - name: Test the isolated local flow with synthetic data
+        run: |
+          node --input-type=module <<'NODE'
+          import { startVitest } from 'vitest/node';
+          const tests = await startVitest('test', [], { config: false, run: true,
+            include: ['tests/disneyLocalFlow.test.tsx'], environment: 'jsdom', setupFiles: ['src/__tests__/setup.ts'] });
+          await tests.close();
+          NODE
       - name: Build and verify the isolated artifact
         env:
           CANDIDATE: ${{ github.event.pull_request.head.sha }}
