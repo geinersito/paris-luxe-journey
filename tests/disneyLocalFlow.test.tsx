@@ -3,6 +3,7 @@ import "@testing-library/jest-dom/vitest";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import TripScreen from "../disney/form";
+import { createGooglePlaces, placesConfig, placesDeadline, type PlacesLibrary } from "../disney/places";
 
 const field = (id: string) => document.getElementById(id) as HTMLInputElement;
 const set = (id: string, value: string) => fireEvent.change(field(id), { target: { value } });
@@ -23,6 +24,31 @@ const roundtrip = () => {
 };
 const summary = (leg: string) => within(screen.getByRole("region", { name: `Resumen de ${leg}` }));
 const bagCount = (leg: string, label: string) => summary(leg).getByText(label).nextElementSibling;
+
+const syntheticConfig = () => placesConfig({ DISNEY_PUBLIC_PLACES_ENABLED: "true", DISNEY_PUBLIC_PLACES_KEY: "SYNTHETIC_PUBLIC_KEY_NOT_REAL", DISNEY_PUBLIC_PLACES_ORY_ID: "synthetic-ory", DISNEY_PUBLIC_PLACES_CDG_ID: "synthetic-cdg", DISNEY_PUBLIC_PLACES_BVA_ID: "synthetic-bva" });
+test("Places no carga SDK sin aprobación, clave o identificadores completos", () => {
+  const load = vi.fn(); expect(createGooglePlaces(placesConfig({}), load)).toBeNull();
+  expect(createGooglePlaces({ ...syntheticConfig(), approved: false }, load)).toBeNull();
+  expect(createGooglePlaces({ ...syntheticConfig(), airports: { ORY: "same", CDG: "same", BVA: "same" } }, load)).toBeNull();
+  expect(load).not.toHaveBeenCalled();
+});
+test("Places usa sesiones independientes, sesgo sin restricción y solo dirección seleccionada", async () => {
+  const details = vi.fn().mockResolvedValue({});
+  const prediction = { placeId: "synthetic-bva", text: { toString: () => "SINTÉTICO · Aeropuerto" }, mainText: { toString: () => "SINTÉTICO · Aeropuerto" }, toPlace: () => ({ formattedAddress: "SINTÉTICO · 12 rue Exemple", fetchFields: details }) };
+  const suggest = vi.fn().mockResolvedValue({ suggestions: [{ placePrediction: prediction }] });
+  const load = vi.fn().mockResolvedValue({ AutocompleteSessionToken: class {}, AutocompleteSuggestion: { fetchAutocompleteSuggestions: suggest } } satisfies PlacesLibrary);
+  const client = createGooglePlaces(syntheticConfig(), load)!; expect(load).not.toHaveBeenCalled();
+  const first = client.start(), second = client.start(); const options = await first.suggest("SINTÉTICO · BVA"); await first.suggest("SINTÉTICO · BVA 2"); await second.suggest("SINTÉTICO · hotel");
+  expect(suggest.mock.calls[0][0].sessionToken).toBe(suggest.mock.calls[1][0].sessionToken);
+  expect(suggest.mock.calls[0][0].sessionToken).not.toBe(suggest.mock.calls[2][0].sessionToken);
+  expect(Object.keys(suggest.mock.calls[0][0]).sort()).toEqual(["input", "language", "locationBias", "region", "sessionToken"]);
+  expect(details).not.toHaveBeenCalled(); expect(await options[0].select()).toMatchObject({ airport: "BVA", address: "SINTÉTICO · 12 rue Exemple" });
+  expect(details).toHaveBeenCalledWith({ fields: ["formattedAddress"] });
+});
+test("Places convierte errores y timeout en un fallo sin datos del cliente", async () => {
+  const failed = placesDeadline(Promise.reject(new Error("SYNTHETIC_PRIVATE_QUERY"))); await expect(failed).rejects.toThrow("DISNEY_PLACES_UNAVAILABLE");
+  const pending = expect(placesDeadline(new Promise(() => {}))).rejects.toThrow("DISNEY_PLACES_UNAVAILABLE"); await vi.advanceTimersByTimeAsync(8000); await pending;
+});
 
 beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(new Date("2026-11-30T10:00:00Z")); });
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); sessionStorage.clear(); localStorage.clear(); });
