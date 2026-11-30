@@ -169,7 +169,7 @@ test("ignora legacy sintético, no transmite datos y un montaje nuevo empieza li
   expect(sessionStorage.getItem("plj.booking.snapshot.v1")).toBe("{");
   expect(localStorage.getItem("paris_luxe_booking_data")).toBe("SYNTHETIC_PRIVATE_ADDRESS");
   expect(sessionStorage.length).toBe(1); expect(localStorage.length).toBe(1);
-  expect(fetch).not.toHaveBeenCalled();
+  expect(fetch).not.toHaveBeenCalled(); expect(document.getElementById("disney-places-sdk")).toBeNull();
 });
 
 const fillFlight = (index = 0, date = "2030-12-15", time = "23:50") => {
@@ -234,4 +234,84 @@ test("dos aeropuertos requieren movimiento explícito y no conservan vuelo obsol
   expect(field("leg-0-flight-number")).toHaveValue("XX1234");
   set("leg-0-destination", "SINTÉTICO · 22 rue Exemple"); expect(field("leg-0-flight-number")).toBeNull(); next(); bags(); review();
   expect(summary("ida").queryByText(/Número de vuelo/)).toBeNull(); expect(screen.getByText(/Solicitud sin enviar/)).toBeVisible();
+});
+
+test.each(["ORY", "CDG", "BVA"] as const)("selección verificada %s conserva vuelo; etiqueta parecida no suplanta identidad", async code => {
+  const labels = { ORY: "Orly (ORY)", CDG: "Charles de Gaulle (CDG)", BVA: "Beauvais (BVA)" };
+  const place: PlaceSelection = { ...syntheticPlace, id: `synthetic-${code}`, label: `SINTÉTICO · Aeropuerto ${code}`, airport: code };
+  const suggest = vi.fn().mockResolvedValue([{ id: place.id, label: place.label, select: async () => place }]);
+  render(<TripScreen places={{ attribution: "Sugerencias simuladas", start: () => ({ suggest }) }} />);
+  click(`${labels[code]} como origen de ida`); fillFlight(); set("leg-0-time", "11:30");
+  set("leg-0-origin", "SINTÉTICO · aeropuerto"); await tickPlaces();
+  expect(field("leg-0-flight-number")).toHaveValue("XX1234");
+  await act(async () => { fireEvent.click(screen.getByRole("option", { name: place.label })); });
+  expect(field("leg-0-origin")).toHaveValue(place.label); expect(field("leg-0-flight-number")).toHaveValue("XX1234");
+  // Same text but an unverified ID must not acquire airport privileges.
+  suggest.mockResolvedValue([{ id: "other", label: "Orly (ORY)", select: async () => ({ ...syntheticPlace, label: "Orly (ORY)" }) }]);
+  set("leg-0-origin", "SINTÉTICO · otro"); await tickPlaces();
+  await act(async () => { fireEvent.click(screen.getByRole("option", { name: "Orly (ORY)" })); });
+  expect(field("leg-0-flight-number")).toBeNull(); expect(field("leg-0-time")).toHaveValue("11:30");
+  expect(screen.getByText(/Se han borrado los datos del vuelo/)).toBeVisible();
+});
+
+test("fallo y dirección manual conservan borrador; continuar acepta el cambio sin bloquear", async () => {
+  const suggest = vi.fn().mockRejectedValue(new Error("SYNTHETIC_OFFLINE"));
+  render(<TripScreen places={{ attribution: "Sugerencias simuladas", start: () => ({ suggest }) }} />);
+  fillTrip(); fillFlight(); set("leg-0-origin", "SINTÉTICO · 55 rue Privée"); await tickPlaces();
+  expect(field("leg-0-flight-number")).toHaveValue("XX1234"); expect(field("leg-0-origin")).toHaveValue("SINTÉTICO · 55 rue Privée");
+  fireEvent.click(within(field("leg-0-origin").parentElement!).getByRole("button", { name: /Introducir manualmente/ }));
+  set("leg-0-origin", "SINTÉTICO · 56 rue Privée"); await tickPlaces(); const calls = suggest.mock.calls.length;
+  next(); expect(screen.getByRole("heading", { name: "¿Quiénes viajan?" })).toBeVisible();
+  expect(screen.getByText(/Se han borrado los datos del vuelo/)).toBeVisible();
+  bags(); review(); expect(summary("ida").getByText(/SINTÉTICO · 56 rue Privée → SINTÉTICO · 12 rue Exemple/)).toBeVisible();
+  expect(summary("ida").queryByText(/Número de vuelo/)).toBeNull();
+  click("Editar trayecto de ida"); expect(field("leg-0-origin")).toHaveValue("SINTÉTICO · 56 rue Privée");
+  expect(field("leg-0-time")).toHaveValue("11:30"); await tickPlaces(); expect(suggest).toHaveBeenCalledTimes(calls);
+});
+
+test("origen, destino y vuelta mantienen consultas independientes y atribución solo donde corresponde", async () => {
+  const google = { ...syntheticPlace, source: "google" as const };
+  const suggest = vi.fn().mockResolvedValue([{ id: google.id, label: google.label, select: async () => google }]);
+  render(<TripScreen places={{ attribution: "Google Maps", start: () => ({ suggest }) }} />);
+  fillTrip(); fillFlight(); set("leg-0-destination", "SINTÉTICO · consulta hotel"); await tickPlaces();
+  await act(async () => { fireEvent.click(screen.getByRole("option", { name: google.label })); });
+  fireEvent.click(screen.getByRole("checkbox", { name: "Añadir vuelta" })); fillTrip(1, "2030-12-18");
+  set("leg-1-origin", "SINTÉTICO · origen independiente"); set("leg-1-destination", "Orly (ORY)");
+  next(); add("ida", "Añadir menores"); bags(); set("leg-0-large", "2"); review();
+  expect(summary("ida").getByText("Destino: Google Maps")).toBeVisible();
+  expect(summary("ida").queryByText("Origen: Google Maps")).toBeNull();
+  expect(summary("vuelta").queryByText(/Google Maps/)).toBeNull();
+  expect(summary("vuelta").getByText(/SINTÉTICO · origen independiente → Orly/)).toBeVisible();
+  expect(suggest.mock.calls.every(([text]) => typeof text === "string" && !text.includes("XX1234"))).toBe(true);
+  click("Editar trayecto de ida"); set("leg-0-destination", "SINTÉTICO · dirección manual nueva"); click("Volver a la revisión");
+  expect(summary("ida").queryByText(/Google Maps/)).toBeNull(); expect(summary("ida").getByText("Número de vuelo: XX1234")).toBeVisible();
+});
+
+test("selecciones tardías no revierten atajos ni resucitan una vuelta eliminada", async () => {
+  const pending: ((value: PlaceSelection) => void)[] = [];
+  const suggest = vi.fn().mockResolvedValue([{ id: "late", label: "SINTÉTICO · tardío", select: () => new Promise<PlaceSelection>(resolve => pending.push(resolve)) }]);
+  render(<TripScreen places={{ attribution: "Sugerencias simuladas", start: () => ({ suggest }) }} />);
+  set("leg-0-origin", "SINTÉTICO · buscar"); await tickPlaces(); fireEvent.click(screen.getByRole("option", { name: "SINTÉTICO · tardío" }));
+  click("Beauvais (BVA) como origen de ida"); await act(async () => { pending[0](syntheticPlace); });
+  expect(field("leg-0-origin")).toHaveValue("Beauvais (BVA)");
+  fireEvent.click(screen.getByRole("checkbox", { name: "Añadir vuelta" })); set("leg-1-destination", "SINTÉTICO · buscar"); await tickPlaces();
+  fireEvent.click(screen.getByRole("option", { name: "SINTÉTICO · tardío" }));
+  fireEvent.click(screen.getByRole("checkbox", { name: "Añadir vuelta" })); fireEvent.click(screen.getByRole("checkbox", { name: "Añadir vuelta" }));
+  await act(async () => { pending[1](syntheticPlace); }); expect(field("leg-1-destination")).toHaveValue("");
+});
+
+test("el cargador SDK es perezoso, recupera fallo y limita los parámetros del script", async () => {
+  const scripts: HTMLScriptElement[] = [];
+  const append = vi.spyOn(document.head, "appendChild").mockImplementation(<T extends Node>(node: T) => { scripts.push(node as unknown as HTMLScriptElement); return node; });
+  try {
+    const first = createGooglePlaces(syntheticConfig())!; expect(scripts).toHaveLength(0);
+    const failed = expect(first.start().suggest("SINTÉTICO · consulta")).rejects.toThrow("DISNEY_PLACES_UNAVAILABLE");
+    fireEvent.error(scripts[0]); await failed;
+    const retry = first.start().suggest("SINTÉTICO · reintento");
+    const url = new URL(scripts[1].src); expect(url.origin + url.pathname).toBe("https://maps.googleapis.com/maps/api/js");
+    expect(url.searchParams.get("auth_referrer_policy")).toBe("origin"); expect(url.searchParams.get("v")).toBe("quarterly");
+    expect(url.searchParams.has("input")).toBe(false);
+    vi.stubGlobal("google", { maps: { importLibrary: vi.fn().mockResolvedValue({ AutocompleteSessionToken: class {}, AutocompleteSuggestion: { fetchAutocompleteSuggestions: async () => ({ suggestions: [] }) } }) } });
+    (window as unknown as { __disneyPlacesReady: () => void }).__disneyPlacesReady(); await expect(retry).resolves.toEqual([]);
+  } finally { append.mockRestore(); }
 });

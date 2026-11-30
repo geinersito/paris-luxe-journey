@@ -1,9 +1,10 @@
 import React from "react";
+import type { PlaceSelection } from "./places";
 import type { Party } from "./party";
 import { baggageLabels, type Baggage } from "./baggage";
 import { flightTimeNotice, type LocalFlight } from "./flight";
 
-export type LocalLeg = { trip: { origin: string; destination: string; date: string; time: string }; flight?: LocalFlight; party: Party; baggage: Baggage };
+export type LocalLeg = { trip: { origin: string; destination: string; date: string; time: string; places?: Partial<Record<"origin" | "destination", PlaceSelection>> }; flight?: LocalFlight; party: Party; baggage: Baggage };
 const seatLabels = { child_seat: "Silla infantil", booster: "Alzador", not_requested: "No solicito dispositivo", undetermined: "Dispositivo por confirmar" };
 const providerLabels = { operator: "Lo aporta el operador", passenger: "Lo llevamos nosotros", undetermined: "Proveedor por confirmar" };
 
@@ -14,6 +15,7 @@ export function LocalReview({ legs, onEdit }: { legs: LocalLeg[]; onEdit: (step:
     {legs.map(({ trip, flight, party, baggage }, index) => <section key={index} aria-label={`Resumen de ${index ? "vuelta" : "ida"}`} className="min-w-0 break-words rounded-xl border border-border p-4">
       <h3 className="font-display text-xl text-secondary">{index ? "Vuelta" : "Ida"}</h3>
       <p className="mt-3">{trip.origin} → {trip.destination}</p>
+      {(["origin", "destination"] as const).map(key => trip.places?.[key]?.source === "google" && <p key={key} translate="no" className="mt-1 font-sans text-xs font-normal">{key === "origin" ? "Origen" : "Destino"}: Google Maps</p>)}
       <p className="mt-1 text-sm">Recogida solicitada: {trip.date.split("-").reverse().join("/")} · {trip.time} (París)</p>
       {flight && <div className="mt-3 space-y-1 text-sm" aria-label={`Vuelo de ${index ? "vuelta" : "ida"}`}>
         <p>Número de vuelo: {flight.number ?? "Por confirmar"}</p>
