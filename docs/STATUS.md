@@ -2,6 +2,16 @@
 
 Estado operativo rapido para saber "donde estamos" en menos de 30 segundos.
 
+<!-- DISNEY09-INTEGRATION-BEGIN -->
+## Disney Fast Track — integración 09 en curso (2026-11-30)
+
+- GO expreso del propietario para #284 → #288, sincronización secuencial con main, ambas CI PASS y verificación de HEAD/padres/árbol antes de cada merge. Main base de este cierre: `cb953cba4b802dbe16ea41e71aa401e72f566fab`. Integradas previamente: #284 → `cb953cb`. Cierre de #285 efectivo al integrar esta PR; no anticipa su resultado ni pruebas posteriores.
+- Item en curso `DISNEY-FAST-TRACK-PLACES-09B`; solo bookkeeping de aceptación/sincronización, runtime/tests/CI preservados frente al candidato aprobado `9933c7d`. Tipos/lint/build/regresiones previos conservados; CI exactas y smoke R1 consolidado, incluida entrada manual con consultas pendientes, se acreditan de nuevo en el [Evidence Pack de integración](https://github.com/geinersito/paris-luxe-journey/pull/288#issue-6702734673). Sin dispensa legacy.
+- Google real continúa desactivado; la salida retenida usa CSP estricta/connect-src none, sin claves/IDs reales, almacenamiento del cliente, checkout, analytics o SW. #262/P0/R2 HOLD abierto; F1/WA1 intactos, #264–274 sin integrar y F2 aplazado. Sin alcance 10 implementado, WhatsApp, API/facturación, tarifas/DB/pagos, datos reales, DNS, publicación o despliegue. Condiciones de activación Google, logo oficial cuando corresponda y privacidad de direcciones exactas pendientes de GO específico.
+- Próximos 3: (1) #286 → #287 → #288, deteniéndose ante fallo; (2) propietario revisa formulario/Evidence Pack consolidado; (3) preparar alcance 10 documental, con BVA/privacidad de direcciones y confirmación humana, sin implementación ni activación.
+
+<!-- DISNEY09-INTEGRATION-END -->
+
 ## Disney Fast Track — 09b Campo accesible y entrada manual (Draft, 2026-11-30)
 
 - Main base intacto `1f8c58d4969e0c46c515dfacb6601ec97d3d49f3`; commit de este slice `9fb7a8d`. GO propietario solo para alcance 09 en micro-PRs Draft: cinco preocupaciones (cliente, campo, conexión/vuelo, regresiones/revisión, CSP/CI), no nuevas funciones comerciales. Sin merge ni activación real.
