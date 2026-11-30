@@ -8,7 +8,11 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { useLocationDetails } from "@/hooks/booking/useLocationDetails";
 import { StripePaymentForm } from "@/components/booking/StripePaymentForm";
 import { useBooking } from "@/contexts/BookingContext";
-import { loadBookingSession, sanitizeBookingData } from "@/lib/bookingSession";
+import {
+  loadBookingSession,
+  sanitizeBookingData,
+  publicBookingLocation,
+} from "@/lib/bookingSession";
 import { FunctionsHttpError } from "@supabase/supabase-js";
 import {
   Loader2,
@@ -192,6 +196,7 @@ const BookingPayment = () => {
     passengerDraft,
     bookingData: memoryIntent,
     completeBooking,
+    estimatedPrice: memoryPrice,
   } = useBooking();
   const initializing = useRef(false);
   const completed = useRef(false);
@@ -203,15 +208,17 @@ const BookingPayment = () => {
   const [conflictError, setConflictError] = useState<string | null>(null);
 
   // Refresh restores only intent; contact must be re-entered on Details.
-  const [bookingData] = useState(() =>
-    sanitizeBookingData(
-      location.state?.bookingData ?? loadBookingSession()?.bookingData,
-    ),
+  const [bookingData] = useState(
+    () =>
+      sanitizeBookingData(location.state?.bookingData) ??
+      loadBookingSession()?.bookingData ??
+      memoryIntent,
   );
   const [estimatedPrice] = useState(() =>
     Number(
       location.state?.estimatedPrice ??
         loadBookingSession()?.estimatedPrice ??
+        memoryPrice ??
         0,
     ),
   );
@@ -461,8 +468,8 @@ const BookingPayment = () => {
     };
     completeBooking({
       id: bookingId,
-      pickup: String(bookingData.pickup),
-      dropoff: String(bookingData.dropoff),
+      pickup: publicBookingLocation(bookingData.pickup) ?? "Punto de recogida",
+      dropoff: publicBookingLocation(bookingData.dropoff) ?? "Destino",
       date: String(bookingData.date),
       time: String(bookingData.time),
       passengers: Number(bookingData.passengers),
@@ -633,9 +640,12 @@ const BookingPayment = () => {
                         {t.booking.form?.from || t.booking.pickup}
                       </span>
                       <p className="font-medium">
-                        {locationDetails?.pickup ||
-                          bookingData?.pickupLocationName ||
-                          bookingData?.pickup}
+                        {String(
+                          locationDetails?.pickup ||
+                            bookingData?.pickupLocationName ||
+                            bookingData?.pickup ||
+                            "",
+                        )}
                       </p>
                     </div>
                   </div>
@@ -646,9 +656,12 @@ const BookingPayment = () => {
                         {t.booking.form?.to || t.booking.dropoff}
                       </span>
                       <p className="font-medium">
-                        {locationDetails?.dropoff ||
-                          bookingData?.dropoffLocationName ||
-                          bookingData?.dropoff}
+                        {String(
+                          locationDetails?.dropoff ||
+                            bookingData?.dropoffLocationName ||
+                            bookingData?.dropoff ||
+                            "",
+                        )}
                       </p>
                     </div>
                   </div>

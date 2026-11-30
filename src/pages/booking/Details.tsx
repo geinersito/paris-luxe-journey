@@ -57,7 +57,12 @@ const BookingDetails = () => {
   };
   const location = useLocation();
   const { user } = useAuth();
-  const { passengerDraft, setPassengerDraft } = useBooking();
+  const {
+    passengerDraft,
+    setPassengerDraft,
+    bookingData: memoryIntent,
+    estimatedPrice: memoryPrice,
+  } = useBooking();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [formData, setFormData] = useState<PassengerInfo>(
@@ -72,12 +77,17 @@ const BookingDetails = () => {
 
   const sessionSnapshot = loadBookingSession();
   const bookingData =
-    location.state?.bookingData ?? sessionSnapshot?.bookingData;
+    location.state?.bookingData ?? sessionSnapshot?.bookingData ?? memoryIntent;
   const estimatedPrice = Number(
-    location.state?.estimatedPrice ?? sessionSnapshot?.estimatedPrice,
+    location.state?.estimatedPrice ??
+      sessionSnapshot?.estimatedPrice ??
+      memoryPrice,
   );
   const luggageSurcharge = Number(
-    location.state?.luggageSurcharge ?? sessionSnapshot?.luggageSurcharge ?? 0,
+    location.state?.luggageSurcharge ??
+      sessionSnapshot?.luggageSurcharge ??
+      memoryIntent?.luggageSurcharge ??
+      0,
   );
   const hasEstimatedPrice =
     Number.isFinite(estimatedPrice) && estimatedPrice > 0;
