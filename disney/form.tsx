@@ -1,47 +1,54 @@
 import React, { useEffect, useRef, useState } from "react";
-import { PartyFields, newParty, type Party } from "./party";
-import { BaggageFields, baggageLabels, newBaggage, type Baggage } from "./baggage";
+import { PartyFields, newParty } from "./party";
+import { BaggageFields, newBaggage } from "./baggage";
+import { LocalReview, type LocalLeg } from "./review";
 
-type Trip = { origin: string; destination: string; date: string; time: string };
-const initial: Trip = { origin: "Orly (ORY)", destination: "", date: "", time: "" };
+type Trip = LocalLeg["trip"];
+const newLeg = (returning = false): LocalLeg => ({ trip: { origin: returning ? "" : "Orly (ORY)", destination: "", date: "", time: "" }, party: newParty(), baggage: newBaggage() });
 const airports = ["Orly (ORY)", "Charles de Gaulle (CDG)", "Beauvais (BVA)"];
 const labels = { origin: "¿Dónde te recogemos?", destination: "¿Cuál es tu destino?", date: "Fecha de recogida", time: "Hora de recogida" };
 const fieldStyle = "mt-2 block min-h-12 w-full min-w-0 rounded-lg border border-border bg-background px-3 py-3 text-base text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
+const primary = "min-h-12 rounded-lg bg-primary px-5 py-3 font-semibold text-primary-foreground hover:bg-primary-accent";
+const secondary = "min-h-12 rounded-lg border border-border px-5 py-3 hover:bg-muted";
 const normalize = (value: string) => value.normalize("NFKC").trim().replace(/\s+/g, " ").toLocaleLowerCase("es");
 
 export default function TripScreen() {
-  // Only this screen's memory. No checkout providers, URL, storage or requests.
-  const [trip, setTrip] = useState<Trip>(initial);
-  const [errors, setErrors] = useState<Partial<Trip>>({});
-  const [reviewed, setReviewed] = useState(false);
+  // Drafts live only in this screen. Never import checkout providers or persistence.
+  const [legs, setLegs] = useState<LocalLeg[]>(() => [newLeg()]);
+  const [errors, setErrors] = useState<Record<string, string>>({});
   const [step, setStep] = useState(1);
-  const [party, setParty] = useState<Party>(newParty);
-  const [baggage, setBaggage] = useState<Baggage>(newBaggage);
+  const [editing, setEditing] = useState(false);
+  const form = useRef<HTMLFormElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const lastStep = useRef(step);
   useEffect(() => { if (step !== lastStep.current) heading.current?.focus(); lastStep.current = step; }, [step]);
-  const form = useRef<HTMLFormElement>(null);
   const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
-  function update(key: keyof Trip, value: string) {
-    setTrip(previous => ({ ...previous, [key]: value }));
-    setErrors(previous => ({ ...previous, [key]: undefined }));
-    setReviewed(false);
+  function changeLeg(index: number, patch: Partial<LocalLeg>) {
+    setLegs(previous => previous.map((leg, i) => i === index ? { ...leg, ...patch } : leg));
   }
-  function review(event: React.FormEvent) {
+  function updateTrip(index: number, key: keyof Trip, value: string) {
+    setLegs(previous => previous.map((leg, i) => i === index ? { ...leg, trip: { ...leg.trip, [key]: value } } : leg));
+    setErrors(previous => { const next = { ...previous }; delete next[`leg-${index}-${key}`]; return next; });
+  }
+  function advance(next: number) { setStep(editing ? 4 : next); setEditing(false); }
+  function reviewTrips(event: React.FormEvent) {
     event.preventDefault();
-    const next: Partial<Trip> = {};
-    for (const key of ["origin", "destination"] as const) {
-      if (!trip[key].trim()) next[key] = "Escribe una dirección o elige un aeropuerto.";
-    }
-    if (trip.origin.trim() && normalize(trip.origin) === normalize(trip.destination)) next.destination = "El destino debe ser diferente del origen.";
-    const date = new Date(`${trip.date}T12:00:00Z`);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(trip.date) || !Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== trip.date || trip.date < today) next.date = "Elige una fecha válida, desde hoy.";
-    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(trip.time)) next.time = "Indica la hora de recogida.";
+    const next: Record<string, string> = {};
+    legs.forEach(({ trip }, index) => {
+      const id = (key: keyof Trip) => `leg-${index}-${key}`;
+      for (const key of ["origin", "destination"] as const) {
+        if (!trip[key].trim() || trip[key].length > 180) next[id(key)] = "Escribe una dirección o elige un aeropuerto (máximo 180 caracteres).";
+      }
+      if (trip.origin.trim() && normalize(trip.origin) === normalize(trip.destination)) next[id("destination")] = "El destino debe ser diferente del origen.";
+      const date = new Date(`${trip.date}T12:00:00Z`);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(trip.date) || !Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== trip.date || trip.date < today) next[id("date")] = "Elige una fecha válida, desde hoy.";
+      if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(trip.time)) next[id("time")] = "Indica la hora de recogida.";
+    });
+    if (legs.length === 2 && !Object.keys(next).length && `${legs[1].trip.date}T${legs[1].trip.time}` <= `${legs[0].trip.date}T${legs[0].trip.time}`) next["leg-1-date"] = "La vuelta debe ser posterior a la ida (hora local de París).";
     setErrors(next);
-    setReviewed(false);
-    if (Object.keys(next).length === 0) setStep(2);
     const first = Object.keys(next)[0];
     if (first) (form.current?.elements.namedItem(first) as HTMLInputElement)?.focus();
+    else advance(2);
   }
   return <div className="min-h-screen bg-background">
     <header className="border-b border-border">
@@ -50,7 +57,7 @@ export default function TripScreen() {
         <span className="rounded-full border border-border px-3 py-1 text-xs text-muted-foreground">Español</span>
       </div>
     </header>
-    <main id="contenido" className="mx-auto grid max-w-6xl gap-7 px-5 py-7 sm:px-8 sm:py-12 lg:grid-cols-2 lg:items-center lg:gap-16">
+    <main id="contenido" className="mx-auto grid max-w-6xl gap-7 px-5 py-7 sm:px-8 sm:py-12 lg:grid-cols-2 lg:items-start lg:gap-16">
       <section aria-labelledby="trip-title">
         <p className="mb-3 text-xs font-semibold uppercase tracking-widest text-primary">Orly · Disneyland Paris</p>
         <h1 id="trip-title" className="max-w-lg font-display text-3xl leading-tight text-secondary sm:text-5xl">Tu viaje a Disney empieza con un traslado tranquilo.</h1>
@@ -58,58 +65,52 @@ export default function TripScreen() {
         <p className="mt-5 text-sm text-muted-foreground">Sin cuenta de cliente · Confirmación personal</p>
       </section>
       <section aria-labelledby="form-title" className="min-w-0 rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-7">
-        <div className="mb-5 flex items-center justify-between gap-3">
-          <h2 ref={heading} tabIndex={-1} id="form-title" className="font-display text-2xl text-secondary">{["", "Tu trayecto", "¿Quiénes viajan?", "Tu equipaje"][step]}</h2>
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <h2 ref={heading} tabIndex={-1} id="form-title" className="font-display text-2xl text-secondary">{["", "Tu trayecto", "¿Quiénes viajan?", "Tu equipaje", "Revisa tu solicitud"][step]}</h2>
           <span className="rounded-full bg-muted px-3 py-1 text-xs text-muted-foreground">Paso {step} de 4</span>
         </div>
-        {step === 1 && <form ref={form} noValidate autoComplete="off" onSubmit={review}>
+        {step === 1 && <form ref={form} noValidate autoComplete="off" onSubmit={reviewTrips}>
           <p id="manual-help" className="mb-5 text-sm leading-relaxed text-muted-foreground">Escribe cualquier alojamiento, dirección o punto de recogida.</p>
-          {(["origin", "destination"] as const).map(key => <fieldset key={key} className="mb-5 min-w-0">
-            <legend className="text-sm font-semibold">{labels[key]}</legend>
-            <label className="sr-only" htmlFor={key}>{labels[key]}</label>
-            <input id={key} name={key} type="text" required maxLength={180} value={trip[key]} placeholder={key === "origin" ? "Aeropuerto, alojamiento o dirección" : "Alojamiento o dirección de destino"} className={fieldStyle}
-              aria-invalid={!!errors[key]} aria-describedby={`manual-help ${key}-error`} onChange={event => update(key, event.target.value)} />
-            <div role="group" aria-label={`Aeropuertos para ${key === "origin" ? "origen" : "destino"}`} className="mt-2 flex flex-wrap gap-2">
-              {airports.map(airport => <button key={airport} type="button" aria-pressed={trip[key] === airport} aria-label={`${airport} como ${key === "origin" ? "origen" : "destino"}`}
-                onClick={() => update(key, airport)} className="min-h-11 rounded-full border border-border px-3 py-2 text-xs font-medium hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary aria-pressed:border-primary aria-pressed:bg-primary-50 aria-pressed:text-primary">{airport.includes("Charles") ? "CDG" : airport.includes("Beauvais") ? "Beauvais (BVA)" : airport}</button>)}
+          <label className="mb-2 flex min-h-12 items-center gap-3 font-semibold"><input type="checkbox" checked={legs.length === 2} onChange={event => { setLegs(previous => event.target.checked ? [previous[0], newLeg(true)] : [previous[0]]); setErrors({}); setEditing(false); }} className="h-5 w-5" />Añadir vuelta</label>
+          {legs.length === 2 && <p className="mb-5 text-sm text-muted-foreground">Completa cada tramo por separado; no copiamos los datos de ida. Al quitar la vuelta se borran sus datos de esta vista.</p>}
+          {legs.map(({ trip }, index) => <fieldset key={index} aria-label={`Trayecto de ${index ? "vuelta" : "ida"}`} className="mb-6 min-w-0 rounded-lg border border-border p-3">
+            <legend className="px-1 font-semibold">{index ? "Vuelta" : "Ida"}</legend>
+            {(["origin", "destination"] as const).map(key => {
+              const id = `leg-${index}-${key}`;
+              return <div key={key} className="mb-5 min-w-0">
+                <label htmlFor={id} className="text-sm font-semibold">{labels[key]}</label>
+                <input id={id} name={id} type="text" required maxLength={180} value={trip[key]} placeholder={key === "origin" ? "Aeropuerto, alojamiento o dirección" : "Alojamiento o dirección de destino"} className={fieldStyle} aria-invalid={!!errors[id]} aria-describedby={`manual-help ${id}-error`} onChange={event => updateTrip(index, key, event.target.value)} />
+                <div role="group" aria-label={`Aeropuertos para ${key === "origin" ? "origen" : "destino"} de ${index ? "vuelta" : "ida"}`} className="mt-2 flex flex-wrap gap-2">
+                  {airports.map(airport => <button key={airport} type="button" aria-pressed={trip[key] === airport} aria-label={`${airport} como ${key === "origin" ? "origen" : "destino"} de ${index ? "vuelta" : "ida"}`} onClick={() => updateTrip(index, key, airport)} className="min-h-11 rounded-full border border-border px-3 py-2 text-xs font-medium hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary aria-pressed:border-primary aria-pressed:bg-primary-50 aria-pressed:text-primary">{airport.includes("Charles") ? "CDG" : airport.includes("Beauvais") ? "Beauvais (BVA)" : airport}</button>)}
+                </div>
+                <p id={`${id}-error`} className="mt-1 text-sm text-destructive">{errors[id]}</p>
+              </div>;
+            })}
+            <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
+              {(["date", "time"] as const).map(key => {
+                const id = `leg-${index}-${key}`;
+                return <div key={key} className="min-w-0">
+                  <label htmlFor={id} className="text-sm font-semibold">{labels[key]}</label>
+                  <input id={id} name={id} type={key} required min={key === "date" ? today : undefined} value={trip[key]} className={fieldStyle} aria-invalid={!!errors[id]} aria-describedby={`${id}-error paris-time`} onChange={event => updateTrip(index, key, event.target.value)} />
+                  <p id={`${id}-error`} className="mt-1 text-sm text-destructive">{errors[id]}</p>
+                </div>;
+              })}
             </div>
-            <p id={`${key}-error`} className="mt-1 text-sm text-destructive">{errors[key]}</p>
           </fieldset>)}
-          <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
-            {(["date", "time"] as const).map(key => <div key={key} className="min-w-0">
-              <label htmlFor={key} className="text-sm font-semibold">{labels[key]}</label>
-              <input id={key} name={key} type={key} required min={key === "date" ? today : undefined} value={trip[key]} className={fieldStyle}
-                aria-invalid={!!errors[key]} aria-describedby={`${key}-error ${key === "time" ? "paris-time" : ""}`} onChange={event => update(key, event.target.value)} />
-              <p id={`${key}-error`} className="mt-1 text-sm text-destructive">{errors[key]}</p>
-            </div>)}
-          </div>
-          <p id="paris-time" className="mt-2 text-xs text-muted-foreground">Fecha y hora locales de París.</p>
-          {Object.values(errors).some(Boolean) && <p role="alert" className="mt-4 text-sm text-destructive">Revisa los campos indicados para continuar.</p>}
-          <button type="submit" className="mt-5 min-h-12 w-full rounded-lg bg-primary px-5 py-3 font-semibold text-primary-foreground hover:bg-primary-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">Continuar con viajeros</button>
-          <p className="mt-3 text-center text-xs leading-relaxed text-muted-foreground">Puedes revisar tus datos. El envío estará disponible más adelante.</p>
+          <p id="paris-time" className="mt-2 text-xs text-muted-foreground">Fecha y hora locales de París. Horarios sujetos a revisión personal.</p>
+          {!!Object.keys(errors).length && <p role="alert" className="mt-4 text-sm text-destructive">Revisa los campos indicados para continuar.</p>}
+          <button type="submit" className={`mt-5 w-full ${primary}`}>{editing ? "Volver a la revisión" : "Continuar con viajeros"}</button>
+          <p className="mt-3 text-center text-xs leading-relaxed text-muted-foreground">El borrador solo dura mientras esta página permanezca abierta; al recargar se borra.</p>
         </form>}
-        {step === 2 && <div>
-          <PartyFields value={party} onChange={value => { setParty(value); setReviewed(false); }} />
-          <div className="mt-6 flex flex-wrap gap-3">
-            <button type="button" onClick={() => { setStep(1); setReviewed(false); }} className="min-h-12 rounded-lg border border-border px-5">Volver al trayecto</button>
-            <button type="button" onClick={() => { setStep(3); setReviewed(false); }} className="min-h-12 rounded-lg bg-primary px-5 font-semibold text-primary-foreground">Continuar con equipaje</button>
-          </div>
+        {step === 2 && <div className="space-y-5">
+          {legs.map((leg, index) => <fieldset key={index} aria-label={`Viajeros de ${index ? "vuelta" : "ida"}`} className="min-w-0"><legend className="mb-3 font-semibold">{index ? "Vuelta" : "Ida"}</legend><PartyFields prefix={`leg-${index}`} value={leg.party} onChange={party => changeLeg(index, { party })} /></fieldset>)}
+          <div className="flex flex-wrap gap-3"><button type="button" onClick={() => setStep(1)} className={secondary}>Volver al trayecto</button><button type="button" onClick={() => advance(3)} className={primary}>{editing ? "Volver a la revisión" : "Continuar con equipaje"}</button></div>
         </div>}
-        {step === 3 && <div>
-          <BaggageFields value={baggage} onChange={value => { setBaggage(value); setReviewed(false); }} />
-          <div className="mt-6 flex flex-wrap gap-3">
-            <button type="button" onClick={() => { setStep(2); setReviewed(false); }} className="min-h-12 rounded-lg border border-border px-5">Volver a viajeros</button>
-            <button type="button" onClick={() => setReviewed(true)} className="min-h-12 rounded-lg bg-primary px-5 font-semibold text-primary-foreground">Revisar solicitud</button>
-          </div>
+        {step === 3 && <div className="space-y-5">
+          {legs.map((leg, index) => <fieldset key={index} aria-label={`Equipaje de ${index ? "vuelta" : "ida"}`} className="min-w-0"><legend className="mb-3 font-semibold">{index ? "Vuelta" : "Ida"}</legend><BaggageFields prefix={`leg-${index}`} value={leg.baggage} onChange={baggage => changeLeg(index, { baggage })} /></fieldset>)}
+          <div className="flex flex-wrap gap-3"><button type="button" onClick={() => setStep(2)} className={secondary}>Volver a viajeros</button><button type="button" onClick={() => advance(4)} className={primary}>Revisar solicitud</button></div>
         </div>}
-        {reviewed && <section role="status" aria-label="Resumen del trayecto" className="mt-5 break-words rounded-lg border border-border bg-muted p-4 text-sm leading-relaxed">
-          <h3 className="font-semibold">Revisa tu trayecto</h3>
-          <p className="mt-2">{trip.origin} → {trip.destination}</p>
-          <p>{trip.date.split("-").reverse().join("/")} · {trip.time} (París)</p>
-          <p>{party.adults} adultos · {party.children.length} menores · Dispositivos y capacidad por confirmar.</p>
-          {baggageLabels.map(([key, label]) => <p key={key}>{label}: {baggage[key] ?? "Por confirmar"}</p>)}
-          <p className="mt-2 text-muted-foreground">Solicitud sin enviar. Disponibilidad y precio sujetos a confirmación personal.</p>
-        </section>}
+        {step === 4 && <LocalReview legs={legs} onEdit={next => { setEditing(true); setStep(next); }} />}
       </section>
     </main>
     <footer className="mx-auto max-w-6xl px-5 pb-6 text-xs text-muted-foreground sm:px-8">Paris Elite Services · Atención personal para tu traslado</footer>
