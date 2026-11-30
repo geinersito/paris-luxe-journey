@@ -2,6 +2,14 @@
 
 Estado operativo rapido para saber "donde estamos" en menos de 30 segundos.
 
+## Disney Fast Track — 07: regresiones y ci del recorrido local (2026-11-30)
+
+- Main verificado `0b33a95b996e67b7ac78e59254abe90131ce4e59`; #275–277 integradas. Nuevo GO expreso limitado a estas pantallas/4 micro-PRs Draft apiladas 04 → 05 → 06 → 07; sin merge. Slice actual `DISNEY-FAST-TRACK-REGRESSION-07`, rama `feat/disney-07-regressions`.
+- Tests sintéticos de navegación, minimización, conteos/desconocidos, independencia y descarte de vuelta; CI Disney valida todos sus TSX y ejecuta regresiones. Runtime sin cambios respecto a 06; evidencia R1 conservada por hashes. Misma marca, español/móvil; solo memoria React y tipos F1 borrados del runtime. Sin contacto, almacenamiento, analytics, SW, Google, WhatsApp ni dependencias financieras.
+- Tipos/lint/build independiente y 7 rechazos de imports PASS locales; 5 regresiones sintéticas y 125 tests existentes PASS. R1 específico de 06 conservado por identidad del runtime y de los 126 hashes: A recorrido, B recarga limpia, C legacy ignorado, D vuelta entre pasos sin pérdida. Visual real verificado a 390/320/1280 px, sin overflow. Evidencia/capturas y CI del HEAD exacto se publican en la Draft; no equivale a aceptación ni dispensa R1/R2 legacy.
+- #262 P0 abierto/R2 HOLD independiente; #264–274 intactas/Draft, F1 y WA1 intactos, F2 aplazado. Sin checkout antiguo, bases de datos, Supabase, pagos, tarifas, DNS, publicación, despliegue ni datos reales.
+- Próximos 3: (1) completar las Drafts del alcance 04–07 y sus gates exactos; (2) validar recorrido consolidado y dejar Evidence Pack/preview local para revisión del propietario; (3) mantener merge/Places/WhatsApp/publicación pendientes de GO específico.
+
 ## Disney Fast Track — 06: ida/vuelta y revisión local editable (2026-11-30)
 
 - Main verificado `0b33a95b996e67b7ac78e59254abe90131ce4e59`; #275–277 integradas. Nuevo GO expreso limitado a estas pantallas/4 micro-PRs Draft apiladas 04 → 05 → 06 → 07; sin merge. Slice actual `DISNEY-FAST-TRACK-ROUNDTRIP-06`, rama `feat/disney-06-roundtrip`.
