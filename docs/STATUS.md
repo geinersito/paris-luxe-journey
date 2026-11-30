@@ -2,6 +2,14 @@
 
 Estado operativo rapido para saber "donde estamos" en menos de 30 segundos.
 
+## Disney Fast Track — 09c Ubicaciones y vuelos independientes (Draft, 2026-11-30)
+
+- Main base intacto `1f8c58d4969e0c46c515dfacb6601ec97d3d49f3`; commit de este slice `4b9da1f`. GO propietario solo para alcance 09 en micro-PRs Draft: cinco preocupaciones (cliente, campo, conexión/vuelo, regresiones/revisión, CSP/CI), no nuevas funciones comerciales. Sin merge ni activación real.
+- Selección por identidad pública de aeropuerto; búsquedas pendientes conservan vuelo y recogida. La dirección manual se acepta al continuar y cambios reales de aeropuerto limpian solo su vuelo, con aviso. Sin copiar datos entre tramos.
+- Tipos/lint/build aislado/7 rechazos/CSP PASS locales y 17 regresiones sintéticas PASS. CI exacta y R1 visual completo del conjunto se acreditan en Evidence Pack GitHub; no anticipa ejecuciones posteriores. Lint sin errores/6 avisos fast-refresh documentados. Sin dispensa R1/R2 legacy.
+- #262/P0 y R2 HOLD independientes; F1/WA1 intactos, WA1 sin integrar y F2 aplazado. Sin Google Cloud, API real/facturación, WhatsApp, checkout, DB/pagos/tarifas, datos reales, DNS, publicación o despliegue.
+- Próximos 3: (1) completar/validar los slices 09 autorizados; (2) revisión del propietario de Drafts/Evidence Pack, sin merge; (3) tras aceptar/integrar 09 y su autorización específica, WhatsApp/privacidad de direcciones exactas, sin funciones intermedias.
+
 ## Disney Fast Track — 09b Campo accesible y entrada manual (Draft, 2026-11-30)
 
 - Main base intacto `1f8c58d4969e0c46c515dfacb6601ec97d3d49f3`; commit de este slice `9fb7a8d`. GO propietario solo para alcance 09 en micro-PRs Draft: cinco preocupaciones (cliente, campo, conexión/vuelo, regresiones/revisión, CSP/CI), no nuevas funciones comerciales. Sin merge ni activación real.
