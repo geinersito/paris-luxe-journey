@@ -2,11 +2,13 @@
 
 Estado operativo rapido para saber "donde estamos" en menos de 30 segundos.
 
-## #262 — ubicaciones/caché, HOLD (2026-11-30)
+## #262 — proyección/caché corregidas en candidato, HOLD (2026-11-30)
 
-- main verificado `ff62a12285aa202d053f37604394fdbb747eded2`; GO limitado para corregir proyección/caché, solo sintéticos. Slices 06–08, actual `fix/262-08-location-memory-flow`, dependiente de #270; no reescribe #266–#270. #262 P0/DOING, sin merge/reactivación/despliegue/WA2.
-- Proyección persistible: códigos públicos exactos ya existentes, valores con formato validado y UUID; sin nombres, direcciones, contacto ni metadatos libres. Una ubicación privada invalida/retira el snapshot anterior. Caché solo RAM para rutas de códigos públicos; se retira toda caché local antigua. Logs del hook de precio retirados sin modificar cálculo ni tarifas. Details/Payment recuperan una ubicación privada solo desde RAM cuando no hay proyección pública; el history y el resumen de confirmación no reciben direcciones. F5 privado exige reintroducir viaje; Back en la misma sesión conserva sus datos. Direcciones permanecen fuera de WhatsApp WA1, F1 intacto, F2 DEFERRED.
-- Próximos 3: (1) caché solo RAM y sin claves privadas; (2) conservar recorrido privado solo en memoria sin history/snapshot; (3) regresiones, smoke y Evidence Pack. Idempotencia de extremo a extremo y ausencia global de autodeploy siguen NO ACREDITADAS: HOLD.
+- main `ff62a12285aa202d053f37604394fdbb747eded2`, sin merge. GO limitado a ubicaciones/caché y regresiones sintéticas. Slices 06 `ecb3fee`, 07 `9992619`, 08 `859951d` y 09 `fix/262-09-private-location-regressions`, dependientes de #270; #266–#270 intactos. #262 P0/DOING, HOLD.
+- Snapshot/history generados por Details: códigos públicos exactos ya existentes y valores/UUID con formato validado; sin nombres, direcciones, contacto o metadatos libres. Datos privados de viaje solo en RAM; Back conserva formulario, F5 privado pide reintroducir viaje. Confirmation recibe puntos genéricos cuando la ubicación es privada. Caché pública solo RAM; claves privadas excluidas y caché local antigua retirada. Hook de precio sin logs de inputs; cálculo y tarifas conservados.
+- 19 regresiones nuevas: proyección 14, caché/ciclo Context 4 y log de precio 1. Suite combinada WA1 183 frontend PASS; 18 Deno offline, tipos y build PASS. Las 12 sondas de privacidad (10 fallaban antes) y 3 controles/caracterización R2 pasan (15/15). Smoke público A/B/C/D y privado/nombres, recarga/cancelación/email/callback repetido PASS con dobles. Evidence Pack local `outputs/262-privacy-20261130/`; fuentes verificadas contra candidato final. CI remota de nuevas bases apiladas pendiente contra main.
+- HOLD se mantiene por orden del propietario, idempotencia de extremo a extremo y ausencia global de autodeploy NO ACREDITADAS; las pruebas de respuesta perdida siguen mostrando un segundo request sin clave estable explícita, no un cobro real. Sin cambios Supabase/backend/tarifas ni operaciones reales; sin publicación/despliegue/WA2. F1/WA1 intactos, sin consumidores nuevos; F2 DEFERRED.
+- Próximos 3: (1) revisar micro-PRs de privacidad y evidencia, manteniendo límites/CI; (2) cerrar gates R2/automatismos mediante alcance y acceso autorizados; (3) solo con GO expreso, integrar secuencialmente y validar main antes de actualizar #264/#265 y aceptar WA1. No cerrar #262 ni declarar producción corregida.
 
 ## #262 — corrección R2 preparada, sin merge (2026-11-29)
 
