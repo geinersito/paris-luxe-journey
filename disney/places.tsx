@@ -1,5 +1,5 @@
 export type AirportCode = "ORY" | "CDG" | "BVA";
-export type PlaceSelection = { id: string; label: string; address: string; airport?: AirportCode };
+export type PlaceSelection = { id: string; label: string; address: string; source: "google" | "synthetic"; airport?: AirportCode };
 export type PlaceOption = { id: string; label: string; select: () => Promise<PlaceSelection> };
 export type PlacesClient = { attribution: "Google Maps" | "Sugerencias simuladas"; start: () => { suggest: (input: string) => Promise<PlaceOption[]> } };
 type Config = { approved: boolean; key: string; airports: Record<AirportCode, string> };
@@ -69,7 +69,7 @@ export function createGooglePlaces(config: Config, load: (key: string) => Promis
           const address = clean(place.formattedAddress ?? ""), name = prediction.mainText?.toString().trim();
           const selected = clean(name && !address.toLowerCase().includes(name.toLowerCase()) ? `${name}, ${address}` : address);
           const airport = (Object.keys(config.airports) as AirportCode[]).find(code => config.airports[code] === prediction.placeId);
-          return { id: prediction.placeId, label: selected, address, airport };
+          return { id: prediction.placeId, label: selected, address, source: "google" as const, airport };
         } }];
       }).slice(0, 5);
     } };
