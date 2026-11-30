@@ -4,8 +4,8 @@ Estado operativo rapido para saber "donde estamos" en menos de 30 segundos.
 
 ## #262 — ubicaciones/caché, HOLD (2026-11-30)
 
-- main verificado `ff62a12285aa202d053f37604394fdbb747eded2`; GO limitado para corregir proyección/caché, solo sintéticos. Slices 06–07, actual `fix/262-07-private-cache`, dependiente de #270; no reescribe #266–#270. #262 P0/DOING, sin merge/reactivación/despliegue/WA2.
-- Proyección persistible: códigos públicos exactos ya existentes, valores con formato validado y UUID; sin nombres, direcciones, contacto ni metadatos libres. Una ubicación privada invalida/retira el snapshot anterior. Caché solo RAM para rutas de códigos públicos; se retira toda caché local antigua. Logs del hook de precio retirados sin modificar cálculo ni tarifas. Direcciones permanecen fuera de WhatsApp WA1, F1 intacto, F2 DEFERRED.
+- main verificado `ff62a12285aa202d053f37604394fdbb747eded2`; GO limitado para corregir proyección/caché, solo sintéticos. Slices 06–08, actual `fix/262-08-location-memory-flow`, dependiente de #270; no reescribe #266–#270. #262 P0/DOING, sin merge/reactivación/despliegue/WA2.
+- Proyección persistible: códigos públicos exactos ya existentes, valores con formato validado y UUID; sin nombres, direcciones, contacto ni metadatos libres. Una ubicación privada invalida/retira el snapshot anterior. Caché solo RAM para rutas de códigos públicos; se retira toda caché local antigua. Logs del hook de precio retirados sin modificar cálculo ni tarifas. Details/Payment recuperan una ubicación privada solo desde RAM cuando no hay proyección pública; el history y el resumen de confirmación no reciben direcciones. F5 privado exige reintroducir viaje; Back en la misma sesión conserva sus datos. Direcciones permanecen fuera de WhatsApp WA1, F1 intacto, F2 DEFERRED.
 - Próximos 3: (1) caché solo RAM y sin claves privadas; (2) conservar recorrido privado solo en memoria sin history/snapshot; (3) regresiones, smoke y Evidence Pack. Idempotencia de extremo a extremo y ausencia global de autodeploy siguen NO ACREDITADAS: HOLD.
 
 ## #262 — corrección R2 preparada, sin merge (2026-11-29)
