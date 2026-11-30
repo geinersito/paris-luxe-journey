@@ -2,6 +2,14 @@
 
 Estado operativo rapido para saber "donde estamos" en menos de 30 segundos.
 
+## Disney Fast Track — 09a Cliente Places New inactivo (Draft, 2026-11-30)
+
+- Main base intacto `1f8c58d4969e0c46c515dfacb6601ec97d3d49f3`; commit de este slice `85d0fec`. GO propietario solo para alcance 09 en micro-PRs Draft: cinco preocupaciones (cliente, campo, conexión/vuelo, regresiones/revisión, CSP/CI), no nuevas funciones comerciales. Sin merge ni activación real.
+- Contrato mínimo y SDK propio lazy: solo consulta de ubicación, sesiones por interacción, sesgo regional sin restricción y formattedAddress solo al seleccionar; sin consumidor ni claves/IDs reales.
+- Tipos/lint/build aislado/7 rechazos/CSP PASS locales y 14 regresiones sintéticas PASS. CI exacta y R1 visual completo del conjunto se acreditan en Evidence Pack GitHub; no anticipa ejecuciones posteriores. Lint sin errores/6 avisos fast-refresh documentados. Sin dispensa R1/R2 legacy.
+- #262/P0 y R2 HOLD independientes; F1/WA1 intactos, WA1 sin integrar y F2 aplazado. Sin Google Cloud, API real/facturación, WhatsApp, checkout, DB/pagos/tarifas, datos reales, DNS, publicación o despliegue.
+- Próximos 3: (1) completar/validar los slices 09 autorizados; (2) revisión del propietario de Drafts/Evidence Pack, sin merge; (3) tras aceptar/integrar 09 y su autorización específica, WhatsApp/privacidad de direcciones exactas, sin funciones intermedias.
+
 ## Disney Fast Track — cierre de integración 08 (2026-11-30)
 
 - GO expreso del propietario para #282 → #283 con ambas CI contra main antes de cada merge. Base main de este cierre: `608c9a2800e2f3ac11fbd49687fd636cba3aa36e`, merge verificado de [#282](https://github.com/geinersito/paris-luxe-journey/pull/282), HEAD `fca1e27`. #283 sincronizada con ese main sin cambios de contenido; cierre efectivo al integrar #283. [SHA final, CI y Evidence Pack consolidado](https://github.com/geinersito/paris-luxe-journey/pull/283#issue-6700682964); no anticipa pruebas post-merge en este commit.
