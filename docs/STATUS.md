@@ -6,17 +6,22 @@ Estado operativo rapido para saber "donde estamos" en menos de 30 segundos.
 
 - Main base intacto `1f8c58d4969e0c46c515dfacb6601ec97d3d49f3`; commit de este slice `42ac6f6`. GO propietario solo para alcance 09 en micro-PRs Draft: cinco preocupaciones (cliente, campo, conexión/vuelo, regresiones/revisión, CSP/CI), no nuevas funciones comerciales. Sin merge ni activación real.
 - Un perfil condicional deriva CSP HTML/cabeceras y referrer del mismo control de configuración; hosts explícitos, sin wildcards/unsafe. CI prueba ese perfil con valores sintéticos offline y conserva el artefacto manual estricto, sin conexiones externas. Clave/restricciones/cuotas/alertas/EEE y prueba SDK real pendientes de GO específico; no se han configurado.
-- Tipos/lint/build aislado/7 rechazos/CSP PASS locales y 24 regresiones sintéticas PASS. CI exacta y R1 visual completo del conjunto se acreditan en Evidence Pack GitHub; no anticipa ejecuciones posteriores. Lint sin errores/6 avisos fast-refresh documentados. Sin dispensa R1/R2 legacy.
+- Tipos/lint/build aislado/7 rechazos/CSP PASS locales y 25 regresiones sintéticas PASS. CI exacta y R1 visual completo del conjunto se acreditan en Evidence Pack GitHub; no anticipa ejecuciones posteriores. Lint sin errores/6 avisos fast-refresh documentados. Sin dispensa R1/R2 legacy.
 - #262/P0 y R2 HOLD independientes; F1/WA1 intactos, WA1 sin integrar y F2 aplazado. Sin Google Cloud, API real/facturación, WhatsApp, checkout, DB/pagos/tarifas, datos reales, DNS, publicación o despliegue.
 - Próximos 3: (1) completar/validar los slices 09 autorizados; (2) revisión del propietario de Drafts/Evidence Pack, sin merge; (3) tras aceptar/integrar 09 y su autorización específica, WhatsApp/privacidad de direcciones exactas, sin funciones intermedias.
+
+- Drafts apiladas [#284](https://github.com/geinersito/paris-luxe-journey/pull/284) → [#285](https://github.com/geinersito/paris-luxe-journey/pull/285) → [#286](https://github.com/geinersito/paris-luxe-journey/pull/286) → [#287](https://github.com/geinersito/paris-luxe-journey/pull/287) → [#288](https://github.com/geinersito/paris-luxe-journey/pull/288). Evidence Pack consolidado en #288. La corrección de clic durante carga se propaga con historial normal; CI/R1 se vuelven a exigir sobre los HEAD finales.
+- HOLD de integración/activación: GO actual solo desarrollo y Drafts. CI principal remota de bases feature no se dispara; antes de cualquier merge futuro se deberá sincronizar cada PR con main y exigir CI principal + Disney contra ese HEAD.
 
 ## Disney Fast Track — 09d Regresiones y atribución de ubicaciones (Draft, 2026-11-30)
 
 - Main base intacto `1f8c58d4969e0c46c515dfacb6601ec97d3d49f3`; commit de este slice `33beb87`. GO propietario solo para alcance 09 en micro-PRs Draft: cinco preocupaciones (cliente, campo, conexión/vuelo, regresiones/revisión, CSP/CI), no nuevas funciones comerciales. Sin merge ni activación real.
-- 24 regresiones sintéticas: identidad ORY/CDG/BVA, sesiones mínimas, cargador perezoso y reintento, manual/fallo, procedencia Google por punto, consultas independientes y selección tardía tras atajos o eliminación de vuelta. Sin transmitir a Google.
-- Tipos/lint/build aislado/7 rechazos/CSP PASS locales y 24 regresiones sintéticas PASS. CI exacta y R1 visual completo del conjunto se acreditan en Evidence Pack GitHub; no anticipa ejecuciones posteriores. Lint sin errores/6 avisos fast-refresh documentados. Sin dispensa R1/R2 legacy.
+- 25 regresiones sintéticas: identidad ORY/CDG/BVA, sesiones mínimas, cargador perezoso y reintento, manual/fallo, procedencia Google por punto, consultas independientes y selección tardía tras atajos o eliminación de vuelta. Sin transmitir a Google.
+- Tipos/lint/build aislado/7 rechazos/CSP PASS locales y 25 regresiones sintéticas PASS. CI exacta y R1 visual completo del conjunto se acreditan en Evidence Pack GitHub; no anticipa ejecuciones posteriores. Lint sin errores/6 avisos fast-refresh documentados. Sin dispensa R1/R2 legacy.
 - #262/P0 y R2 HOLD independientes; F1/WA1 intactos, WA1 sin integrar y F2 aplazado. Sin Google Cloud, API real/facturación, WhatsApp, checkout, DB/pagos/tarifas, datos reales, DNS, publicación o despliegue.
 - Próximos 3: (1) completar/validar los slices 09 autorizados; (2) revisión del propietario de Drafts/Evidence Pack, sin merge; (3) tras aceptar/integrar 09 y su autorización específica, WhatsApp/privacidad de direcciones exactas, sin funciones intermedias.
+
+- Smoke detectó un clic perdido durante carga por cierre al perder foco; corregido en 09c (`ade88f9`). Regresión adicional de atajo/continuación con consulta pendiente PASS; repetir smoke del artefacto consolidado antes de aceptación.
 
 ## Disney Fast Track — 09c Ubicaciones y vuelos independientes (Draft, 2026-11-30)
 

@@ -111,7 +111,7 @@ export default function TripScreen({ places = defaultPlaces }: { places?: Places
               return <div key={key} className="mb-5 min-w-0">
                 <PlaceField id={id} label={labels[key]} value={queries?.[key] ?? trip[key]} selection={queries?.[key] === undefined ? trip.places?.[key] : undefined} placeholder={key === "origin" ? "Aeropuerto, alojamiento o dirección" : "Alojamiento o dirección de destino"} className={fieldStyle} invalid={!!errors[id]} describedBy={`manual-help ${id}-error`} client={places} onChange={text => places ? queuePlace(index, key, text) : updateTrip(index, key, text)} onSelect={selected => updateTrip(index, key, selected.label, selected)} />
                 <div role="group" aria-label={`Aeropuertos para ${key === "origin" ? "origen" : "destino"} de ${index ? "vuelta" : "ida"}`} className="mt-2 flex flex-wrap gap-2">
-                  {Object.entries(airports).map(([code, airport]) => <button key={airport} type="button" aria-pressed={queries?.[key] === undefined && (trip.places?.[key] ? trip.places[key]?.airport === code : trip[key] === airport)} aria-label={`${airport} como ${key === "origin" ? "origen" : "destino"} de ${index ? "vuelta" : "ida"}`} onClick={() => updateTrip(index, key, airport)} className="min-h-11 rounded-full border border-border px-3 py-2 text-xs font-medium hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary aria-pressed:border-primary aria-pressed:bg-primary-50 aria-pressed:text-primary">{airport.includes("Charles") ? "CDG" : airport.includes("Beauvais") ? "Beauvais (BVA)" : airport}</button>)}
+                  {Object.entries(airports).map(([code, airport]) => <button key={airport} type="button" aria-pressed={queries?.[key] === undefined && (trip.places?.[key] ? trip.places[key]?.airport === code : trip[key] === airport)} aria-label={`${airport} como ${key === "origin" ? "origen" : "destino"} de ${index ? "vuelta" : "ida"}`} onPointerDown={event => event.preventDefault()} onClick={() => updateTrip(index, key, airport)} className="min-h-11 rounded-full border border-border px-3 py-2 text-xs font-medium hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary aria-pressed:border-primary aria-pressed:bg-primary-50 aria-pressed:text-primary">{airport.includes("Charles") ? "CDG" : airport.includes("Beauvais") ? "Beauvais (BVA)" : airport}</button>)}
                 </div>
                 <p id={`${id}-error`} className="mt-1 text-sm text-destructive">{errors[id]}</p>
               </div>;
@@ -130,7 +130,7 @@ export default function TripScreen({ places = defaultPlaces }: { places?: Places
           </fieldset>)}
           <p id="paris-time" className="mt-2 text-xs text-muted-foreground">Fecha y hora locales de París. Horarios sujetos a revisión personal.</p>
           {!!Object.keys(errors).length && <p role="alert" className="mt-4 text-sm text-destructive">Revisa los campos indicados para continuar.</p>}
-          <button type="submit" className={`mt-5 w-full ${primary}`}>{editing ? "Volver a la revisión" : "Continuar con viajeros"}</button>
+          <button type="submit" onPointerDown={event => event.preventDefault()} className={`mt-5 w-full ${primary}`}>{editing ? "Volver a la revisión" : "Continuar con viajeros"}</button>
           <p className="mt-3 text-center text-xs leading-relaxed text-muted-foreground">El borrador solo dura mientras esta página permanezca abierta; al recargar se borra.</p>
         </form>}
         {step === 2 && <div className="space-y-5">
