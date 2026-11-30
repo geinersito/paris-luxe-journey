@@ -2,6 +2,13 @@
 
 Estado operativo rapido para saber "donde estamos" en menos de 30 segundos.
 
+## Disney Fast Track — CI 02 (2026-11-30)
+
+- main verificado `ff62a12285aa202d053f37604394fdbb747eded2`; #275 conserva HEAD `0e40e4b`. GO del propietario para dos Drafts apiladas: CI/evidencias y pantalla visual local. Esta rama `feat/disney-02-ci-evidence` añade CI Disney sin modificar #275 ni CI legacy.
+- Workflow sobre HEAD exacto de PR hacia main o `feat/disney-*`: tipos/lint, build independiente, guard de módulos con 7 rechazos, CSP HTML/cabeceras y artefacto con hashes/resumen en GitHub (30 días). Tailwind limitado al árbol Disney, preparado para TSX; sin ampliar módulos runtime permitidos. Build/7 negativos/tipos/lint y 125 tests frontend PASS local; resultado remoto en la PR.
+- Autodespliegue HOLD: hPanel GIT sin proveedor conectado visible; instalación GitHub Hostinger exige «Confirm access». No acredita otras apps ni futuro subdominio. No configuración alterada. Sin merge, DNS, publicación o despliegue; #262/R2 HOLD, WA1/F1 intactos.
+- Próximos 3: (1) verificar esta CI remota y evidencia en GitHub; (2) Draft visual con origen/destino, fecha/hora y manual, sin Google/WhatsApp/storage; (3) acreditar ausencia global de autodespliegue y solicitar GO específico antes del merge.
+
 ## Disney Fast Track — entrada aislada 01 (2026-11-30)
 
 - main `ff62a12285aa202d053f37604394fdbb747eded2`. GO del propietario limitado a desarrollar/probar/abrir Draft de `DISNEY-FAST-TRACK-ISOLATION-01`, rama `feat/disney-01-isolated-entry`. Objetivo `disney.eliteparistransfer.com`; no configurado/publicado.
