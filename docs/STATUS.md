@@ -20,6 +20,15 @@ Estado operativo rapido para saber "donde estamos" en menos de 30 segundos.
 - Google real desactivado; WA1/F1/checkout intactos, #262/P0/R2 HOLD abierto, #264–274 sin integrar y F2 aplazado. Sin datos reales, DB/pagos/tarifas, facturación, DNS, publicación o despliegue. Pruebas/preview solo con apertura simulada.
 - Próximos 3: (1) completar y verificar 10 en Drafts; (2) propietario/CTO revisa Evidence Pack y autoriza integración por separado; (3) aceptación real del canal, privacidad y publicación con GO propio, sin funciones intermedias ni activar Google.
 
+## Disney Fast Track — 10c Revisión y aviso conectados (Draft, 2026-11-30)
+
+- Main base `3a6ed9ab78bd3d8aa0d71d1505e136c13ab0fc3f`, intacto. Item `DISNEY-FAST-TRACK-WHATSAPP-10C`, commit `7e7aa0d`. GO del propietario para desarrollo/CI/R1/Evidence Pack y micro-PRs Draft del alcance 10; cuatro slices (generador, CTA aislado, conexión/aviso, regresiones/CI), sin merge ni mensajes reales.
+- Aviso visible antes de introducir datos y antes de abrir el canal; revisión editable con un único Continuar por WhatsApp. Solicitud preparada, sin éxito/acuse automático; direcciones solo locales y por concretar en el chat. Sin alterar navegación ni persistencia.
+- Tipos/lint/build Disney/7 rechazos/CSP PASS locales; 45 regresiones sintéticas PASS. CI exacta, smoke R1 y destino simulado se documentan en Evidence Pack GitHub antes de aceptación; no anticipa pruebas posteriores. Destino empresarial cotejado con SSOT/Contact/Privacidad y web oficial; sin abrir WhatsApp real ni verificar entrega.
+- Direcciones exactas, etiquetas/IDs de Google, contacto y extras fuera del enlace; edades solo necesarias. Riesgo residual URL de los demás datos comunicado: no se promete ausencia de historial/registros de terceros ni recepción confirmada. Política/canal/conservación y aceptación real Web/app pendientes antes de publicar.
+- Google real desactivado; WA1/F1/checkout intactos, #262/P0/R2 HOLD abierto, #264–274 sin integrar y F2 aplazado. Sin datos reales, DB/pagos/tarifas, facturación, DNS, publicación o despliegue. Pruebas/preview solo con apertura simulada.
+- Próximos 3: (1) completar y verificar 10 en Drafts; (2) propietario/CTO revisa Evidence Pack y autoriza integración por separado; (3) aceptación real del canal, privacidad y publicación con GO propio, sin funciones intermedias ni activar Google.
+
 <!-- DISNEY09-INTEGRATION-BEGIN -->
 ## Disney Fast Track — cierre de integración 09 (2026-11-30)
 
