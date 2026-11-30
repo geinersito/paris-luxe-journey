@@ -2,6 +2,14 @@
 
 Estado operativo rapido para saber "donde estamos" en menos de 30 segundos.
 
+## Disney Fast Track — pantalla 03 (2026-11-30)
+
+- main `ff62a12285aa202d053f37604394fdbb747eded2`; #275 intacta en `0e40e4b`. CI Disney [#276](https://github.com/geinersito/paris-luxe-journey/pull/276), HEAD `2556cda`, [run 46375914954 PASS](https://github.com/geinersito/paris-luxe-journey/actions/runs/46375914954). GO del propietario para ambas Drafts; rama visual `feat/disney-03-trip-screen` apilada sobre #276, sin merge.
+- Pantalla ES con marca/CSS existentes: origen/destino libres, ORY/CDG/BVA rápidos, fecha/hora de París y revisión local editable. Solo React state; sin cuenta, Google, WhatsApp, pagos, URLs con datos, persistencia, analytics o dependencias legacy. Restricciones de privacidad WA1 intactas; Places queda pendiente.
+- Aceptación R1 específica de esta pantalla: A revisión sintética/errores/edición; B recarga reinicia memoria; C ignora legacy corrupto/caducado sin modificarlo; D Back/Forward sanos. PASS observado en Chrome desktop y 390/320 px, sin overflow; 16 comprobaciones de evidencia PASS, 0 recursos externos, storage vacío tras revisión limpia, 0 SW/analytics, CSP bloquea conexión/worker. Sin pagos ni /booking/details en este runtime: no sustituye ni dispensa R1/R2 antiguo (HOLD). Evidencia legible y capturas en PR visual; artefacto remoto en Actions. Tipos/lint/build Disney PASS local; CI del candidato se verifica en PR.
+- Autodespliegue global sigue HOLD por «Confirm access» en app GitHub Hostinger; sin configuración alterada. #262 P0/R2 independiente; F1/WA1 y #266–274 intactos. Sin DNS, publicación, despliegue ni operaciones reales.
+- Próximos 3: (1) revisar pantalla/Evidence Pack y CI exacta; (2) cerrar acceso a apps/autodespliegue antes de solicitar GO de integración secuencial #275 → CI → pantalla; (3) autorizar por separado Places/privacidad de direcciones/WhatsApp y completar captación, sin ampliar este slice.
+
 ## Disney Fast Track — CI 02 (2026-11-30)
 
 - main verificado `ff62a12285aa202d053f37604394fdbb747eded2`; #275 conserva HEAD `0e40e4b`. GO del propietario para dos Drafts apiladas: CI/evidencias y pantalla visual local. Esta rama `feat/disney-02-ci-evidence` añade CI Disney sin modificar #275 ni CI legacy.
