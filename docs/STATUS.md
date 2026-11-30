@@ -2,37 +2,15 @@
 
 Estado operativo rapido para saber "donde estamos" en menos de 30 segundos.
 
-## Disney Fast Track — 07: regresiones y ci del recorrido local (2026-11-30)
+## Disney Fast Track — cierre de integración 04–07 (2026-11-30)
 
-- Main verificado `0b33a95b996e67b7ac78e59254abe90131ce4e59`; #275–277 integradas. Nuevo GO expreso limitado a estas pantallas/4 micro-PRs Draft apiladas 04 → 05 → 06 → 07; sin merge. Slice actual `DISNEY-FAST-TRACK-REGRESSION-07`, rama `feat/disney-07-regressions`.
-- Tests sintéticos de navegación, minimización, conteos/desconocidos, independencia y descarte de vuelta; CI Disney valida todos sus TSX y ejecuta regresiones. Runtime sin cambios respecto a 06; evidencia R1 conservada por hashes. Misma marca, español/móvil; solo memoria React y tipos F1 borrados del runtime. Sin contacto, almacenamiento, analytics, SW, Google, WhatsApp ni dependencias financieras.
-- Tipos/lint/build independiente y 7 rechazos de imports PASS locales; 5 regresiones sintéticas y 125 tests existentes PASS. R1 específico de 06 conservado por identidad del runtime y de los 126 hashes: A recorrido, B recarga limpia, C legacy ignorado, D vuelta entre pasos sin pérdida. Visual real verificado a 390/320/1280 px, sin overflow. Evidencia/capturas y CI del HEAD exacto se publican en la Draft; no equivale a aceptación ni dispensa R1/R2 legacy.
-- #262 P0 abierto/R2 HOLD independiente; #264–274 intactas/Draft, F1 y WA1 intactos, F2 aplazado. Sin checkout antiguo, bases de datos, Supabase, pagos, tarifas, DNS, publicación, despliegue ni datos reales.
-- Próximos 3: (1) completar las Drafts del alcance 04–07 y sus gates exactos; (2) validar recorrido consolidado y dejar Evidence Pack/preview local para revisión del propietario; (3) mantener merge/Places/WhatsApp/publicación pendientes de GO específico.
-
-## Disney Fast Track — 06: ida/vuelta y revisión local editable (2026-11-30)
-
-- Main verificado `0b33a95b996e67b7ac78e59254abe90131ce4e59`; #275–277 integradas. Nuevo GO expreso limitado a estas pantallas/4 micro-PRs Draft apiladas 04 → 05 → 06 → 07; sin merge. Slice actual `DISNEY-FAST-TRACK-ROUNDTRIP-06`, rama `feat/disney-06-roundtrip`.
-- Tramos con origen/destino/fecha/hora/viajeros/equipaje propios, sin copiar ida. Añadir/quitar vuelta reinicia sus datos; orden temporal civil validado. Revisión completa editable y sin envío; sin conversión UTC ni validación operativa DST. Misma marca, español/móvil; solo memoria React y tipos F1 borrados del runtime. Sin contacto, almacenamiento, analytics, SW, Google, WhatsApp ni dependencias financieras.
-- Tipos/lint/build independiente y 7 rechazos de imports PASS locales; R1 específico A recorrido, B recarga limpia, C legacy corrupto/caducado ignorado, D vuelta entre pasos conservada, con sintéticos. Evidencia/capturas y CI del HEAD exacto se publican en la Draft; no equivale a aceptación ni dispensa R1/R2 legacy.
-- #262 P0 abierto/R2 HOLD independiente; #264–274 intactas/Draft, F1 y WA1 intactos, F2 aplazado. Sin checkout antiguo, bases de datos, Supabase, pagos, tarifas, DNS, publicación, despliegue ni datos reales.
-- Próximos 3: (1) completar las Drafts del alcance 04–07 y sus gates exactos; (2) validar recorrido consolidado y dejar Evidence Pack/preview local para revisión del propietario; (3) mantener merge/Places/WhatsApp/publicación pendientes de GO específico.
-
-## Disney Fast Track — 05: equipaje, mochilas y carritos (2026-11-30)
-
-- Main verificado `0b33a95b996e67b7ac78e59254abe90131ce4e59`; #275–277 integradas. Nuevo GO expreso limitado a estas pantallas/4 micro-PRs Draft apiladas 04 → 05 → 06 → 07; sin merge. Slice actual `DISNEY-FAST-TRACK-BAGGAGE-05`, rama `feat/disney-05-baggage`.
-- Cantidades separadas grande/cabina/mochilas/plegables/no plegables; desconocido distinto de cero, sin contenido libre. Volver conserva el borrador en RAM. Límite técnico 20 por campo, sin afirmar capacidad. Misma marca, español/móvil; solo memoria React y tipos F1 borrados del runtime. Sin contacto, almacenamiento, analytics, SW, Google, WhatsApp ni dependencias financieras.
-- Tipos/lint/build independiente y 7 rechazos de imports PASS locales; R1 específico A recorrido, B recarga limpia, C legacy corrupto/caducado ignorado, D vuelta entre pasos conservada, con sintéticos. Evidencia/capturas y CI del HEAD exacto se publican en la Draft; no equivale a aceptación ni dispensa R1/R2 legacy.
-- #262 P0 abierto/R2 HOLD independiente; #264–274 intactas/Draft, F1 y WA1 intactos, F2 aplazado. Sin checkout antiguo, bases de datos, Supabase, pagos, tarifas, DNS, publicación, despliegue ni datos reales.
-- Próximos 3: (1) completar las Drafts del alcance 04–07 y sus gates exactos; (2) validar recorrido consolidado y dejar Evidence Pack/preview local para revisión del propietario; (3) mantener merge/Places/WhatsApp/publicación pendientes de GO específico.
-
-## Disney Fast Track — 04: viajeros y dispositivos infantiles (2026-11-30)
-
-- Main verificado `0b33a95b996e67b7ac78e59254abe90131ce4e59`; #275–277 integradas. Nuevo GO expreso limitado a estas pantallas/4 micro-PRs Draft apiladas 04 → 05 → 06 → 07; sin merge. Slice actual `DISNEY-FAST-TRACK-TRAVELLERS-04`, rama `feat/disney-04-travellers`.
-- Tipos F1 solo mediante import type; adultos/menores 1–8 total, dispositivo/proveedor explícitos. Edad opcional solo para silla/alzador del operador, retirada al dejar de ser necesaria; sin nombres, nacimiento, peso/altura ni selección automática. Misma marca, español/móvil; solo memoria React y tipos F1 borrados del runtime. Sin contacto, almacenamiento, analytics, SW, Google, WhatsApp ni dependencias financieras.
-- Tipos/lint/build independiente y 7 rechazos de imports PASS locales; R1 específico A recorrido, B recarga limpia, C legacy corrupto/caducado ignorado, D vuelta entre pasos conservada, con sintéticos. Evidencia/capturas y CI del HEAD exacto se publican en la Draft; no equivale a aceptación ni dispensa R1/R2 legacy.
-- #262 P0 abierto/R2 HOLD independiente; #264–274 intactas/Draft, F1 y WA1 intactos, F2 aplazado. Sin checkout antiguo, bases de datos, Supabase, pagos, tarifas, DNS, publicación, despliegue ni datos reales.
-- Próximos 3: (1) completar las Drafts del alcance 04–07 y sus gates exactos; (2) validar recorrido consolidado y dejar Evidence Pack/preview local para revisión del propietario; (3) mantener merge/Places/WhatsApp/publicación pendientes de GO específico.
+- GO expreso del propietario para #278 → #279 → #280 → #281, con HEAD/base/CI/árbol antes de cada merge. Base main de este cierre: `11eb8a0683c49ad1fffc566160e7d194e3b6d656`. #278 integrada en `54af2e2`, #279 en `5040769`, #280 en `11eb8a0`; cierre 07 efectivo en main al integrar #281. [SHA final y Evidence Pack](https://github.com/geinersito/paris-luxe-journey/pull/281#issue-6696172891), sin anticipar pruebas post-merge en este commit.
+- Cuatro pasos locales ES/móvil: trayecto, viajeros/sillas, equipaje y revisión editable. Ida/vuelta con datos independientes, sin copiar automáticamente; volver/editar conserva el borrador y quitar vuelta descarta solo ese tramo. Edad opcional solo para dispositivo del operador y retirada al dejar de ser necesaria; cero distinto de desconocido. Sin precio/vehículo/dispositivo asignado ni solicitud enviada.
+- Fuentes runtime y artefacto preservados durante la sincronización; tipos F1 solo import type, contrato intacto. 5 regresiones sintéticas y 125 tests existentes PASS documentados; R1 propio A/B/C/D con 37 observaciones y 11 responsive a anchos efectivos 390/320/1280 px conservado. CI principal/Disney exactas y validación consolidada de main se acreditan en GitHub; no dispensa R1/R2 legacy. Lint sin errores, 3 avisos fast-refresh documentados.
+- Solo memoria React; sin BookingProvider/checkout, Stripe, Supabase, analytics, SW, almacenamiento del cliente o conexiones externas. Build propio/CSP/guard de módulos y 7 negativos conservados. Vuelo, Places, privacidad de direcciones y WhatsApp preparados documentalmente para GO separado, sin implementar ni relajar WA1.
+- #262 abierto/P0 y R2 HOLD independiente; #264–274 siguen Draft con HEADs intactos. F1 integrado e intacto; WA1 intacto y sin integrar; F2 aplazado. Sin cambios de tarifas, backend, DB, pagos, DNS, publicación, despliegue o datos reales.
+- Auditoría acotada previa GitHub/Hostinger favorable conservada; workflows solo comprueban/build/suben artefactos. No configuración ni permisos cambiados; los registros GitHub no acreditan por sí solos automatismos externos. No se declara producción corregida.
+- Próximos 3: (1) revisión visual del propietario del recorrido integrado/Evidence Pack final; (2) GO separado para número de vuelo y horarios distintos de recogida; (3) GO específico para Places/manual permanente y WhatsApp con privacidad de direcciones resuelta, sin activar publicación.
 
 ## Disney Fast Track — integración controlada 01–03 (2026-11-30)
 
