@@ -1,10 +1,15 @@
 import React, { useEffect, useRef, useState } from "react";
 import { PartyFields, newParty } from "./party";
 import { BaggageFields, newBaggage } from "./baggage";
-import { LocalReview, type LocalLeg } from "./review";
+import { LocalReview, type LocalLeg as ReviewLeg } from "./review";
+import { FlightFields, flightForTrip, flightErrors, type LocalFlight } from "./flight";
 
+type LocalLeg = ReviewLeg & { flight?: LocalFlight; flightNotice?: string };
 type Trip = LocalLeg["trip"];
-const newLeg = (returning = false): LocalLeg => ({ trip: { origin: returning ? "" : "Orly (ORY)", destination: "", date: "", time: "" }, party: newParty(), baggage: newBaggage() });
+const newLeg = (returning = false): LocalLeg => {
+  const trip = { origin: returning ? "" : "Orly (ORY)", destination: "", date: "", time: "" };
+  return { trip, flight: flightForTrip(trip), party: newParty(), baggage: newBaggage() };
+};
 const airports = ["Orly (ORY)", "Charles de Gaulle (CDG)", "Beauvais (BVA)"];
 const labels = { origin: "¿Dónde te recogemos?", destination: "¿Cuál es tu destino?", date: "Fecha de recogida", time: "Hora de recogida" };
 const fieldStyle = "mt-2 block min-h-12 w-full min-w-0 rounded-lg border border-border bg-background px-3 py-3 text-base text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
@@ -27,14 +32,23 @@ export default function TripScreen() {
     setLegs(previous => previous.map((leg, i) => i === index ? { ...leg, ...patch } : leg));
   }
   function updateTrip(index: number, key: keyof Trip, value: string) {
-    setLegs(previous => previous.map((leg, i) => i === index ? { ...leg, trip: { ...leg.trip, [key]: value } } : leg));
-    setErrors(previous => { const next = { ...previous }; delete next[`leg-${index}-${key}`]; return next; });
+    setLegs(previous => previous.map((leg, i) => {
+      if (i !== index) return leg;
+      const trip = { ...leg.trip, [key]: value }, flight = flightForTrip(trip, leg.trip, leg.flight);
+      const cleared = leg.flight !== flight && (leg.flight?.number || leg.flight?.scheduled);
+      return { ...leg, trip, flight, flightNotice: cleared ? "Se han borrado los datos del vuelo al cambiar su aeropuerto o movimiento; la recogida no cambia." : leg.flightNotice };
+    }));
+    setErrors(previous => Object.fromEntries(Object.entries(previous).filter(([id]) => id !== `leg-${index}-${key}` && !id.startsWith(`leg-${index}-flight-`))));
+  }
+  function updateFlight(index: number, flight: LocalFlight) {
+    setLegs(previous => previous.map((leg, i) => i === index ? { ...leg, flight, flightNotice: leg.flight?.movement !== flight.movement && (leg.flight?.number || leg.flight?.scheduled) ? "Se han borrado los datos al cambiar el movimiento del vuelo; la recogida no cambia." : undefined } : leg));
+    setErrors(previous => Object.fromEntries(Object.entries(previous).filter(([id]) => !id.startsWith(`leg-${index}-flight-`))));
   }
   function advance(next: number) { setStep(editing ? 4 : next); setEditing(false); }
   function reviewTrips(event: React.FormEvent) {
     event.preventDefault();
     const next: Record<string, string> = {};
-    legs.forEach(({ trip }, index) => {
+    legs.forEach(({ trip, flight }, index) => {
       const id = (key: keyof Trip) => `leg-${index}-${key}`;
       for (const key of ["origin", "destination"] as const) {
         if (!trip[key].trim() || trip[key].length > 180) next[id(key)] = "Escribe una dirección o elige un aeropuerto (máximo 180 caracteres).";
@@ -43,6 +57,7 @@ export default function TripScreen() {
       const date = new Date(`${trip.date}T12:00:00Z`);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(trip.date) || !Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== trip.date || trip.date < today) next[id("date")] = "Elige una fecha válida, desde hoy.";
       if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(trip.time)) next[id("time")] = "Indica la hora de recogida.";
+      Object.assign(next, flightErrors(`leg-${index}`, flight));
     });
     if (legs.length === 2 && !Object.keys(next).length && `${legs[1].trip.date}T${legs[1].trip.time}` <= `${legs[0].trip.date}T${legs[0].trip.time}`) next["leg-1-date"] = "La vuelta debe ser posterior a la ida (hora local de París).";
     setErrors(next);
@@ -73,7 +88,7 @@ export default function TripScreen() {
           <p id="manual-help" className="mb-5 text-sm leading-relaxed text-muted-foreground">Escribe cualquier alojamiento, dirección o punto de recogida.</p>
           <label className="mb-2 flex min-h-12 items-center gap-3 font-semibold"><input type="checkbox" checked={legs.length === 2} onChange={event => { setLegs(previous => event.target.checked ? [previous[0], newLeg(true)] : [previous[0]]); setErrors({}); setEditing(false); }} className="h-5 w-5" />Añadir vuelta</label>
           {legs.length === 2 && <p className="mb-5 text-sm text-muted-foreground">Completa cada tramo por separado; no copiamos los datos de ida. Al quitar la vuelta se borran sus datos de esta vista.</p>}
-          {legs.map(({ trip }, index) => <fieldset key={index} aria-label={`Trayecto de ${index ? "vuelta" : "ida"}`} className="mb-6 min-w-0 rounded-lg border border-border p-3">
+          {legs.map(({ trip, flight, flightNotice }, index) => <fieldset key={index} aria-label={`Trayecto de ${index ? "vuelta" : "ida"}`} className="mb-6 min-w-0 rounded-lg border border-border p-3">
             <legend className="px-1 font-semibold">{index ? "Vuelta" : "Ida"}</legend>
             {(["origin", "destination"] as const).map(key => {
               const id = `leg-${index}-${key}`;
@@ -96,6 +111,8 @@ export default function TripScreen() {
                 </div>;
               })}
             </div>
+            {flightNotice && <p role="status" className="mt-3 text-sm text-muted-foreground">{flightNotice}</p>}
+            {flight && <FlightFields prefix={`leg-${index}`} trip={trip} value={flight} errors={errors} onChange={value => updateFlight(index, value)} />}
           </fieldset>)}
           <p id="paris-time" className="mt-2 text-xs text-muted-foreground">Fecha y hora locales de París. Horarios sujetos a revisión personal.</p>
           {!!Object.keys(errors).length && <p role="alert" className="mt-4 text-sm text-destructive">Revisa los campos indicados para continuar.</p>}
