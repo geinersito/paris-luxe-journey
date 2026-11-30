@@ -1,9 +1,10 @@
 import React from "react";
 import "@testing-library/jest-dom/vitest";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import TripScreen from "../disney/form";
-import { createGooglePlaces, placesConfig, placesDeadline, type PlacesLibrary } from "../disney/places";
+import { createGooglePlaces, placesConfig, placesDeadline, type PlacesLibrary, type PlaceOption, type PlaceSelection } from "../disney/places";
+import PlaceField from "../disney/PlaceField";
 
 const field = (id: string) => document.getElementById(id) as HTMLInputElement;
 const set = (id: string, value: string) => fireEvent.change(field(id), { target: { value } });
@@ -48,6 +49,42 @@ test("Places usa sesiones independientes, sesgo sin restricción y solo direcci�
 test("Places convierte errores y timeout en un fallo sin datos del cliente", async () => {
   const failed = placesDeadline(Promise.reject(new Error("SYNTHETIC_PRIVATE_QUERY"))); await expect(failed).rejects.toThrow("DISNEY_PLACES_UNAVAILABLE");
   const pending = expect(placesDeadline(new Promise(() => {}))).rejects.toThrow("DISNEY_PLACES_UNAVAILABLE"); await vi.advanceTimersByTimeAsync(8000); await pending;
+});
+
+const tickPlaces = () => act(async () => { await vi.advanceTimersByTimeAsync(250); });
+const syntheticPlace = { id: "synthetic-hotel", label: "SINTÉTICO · Hotel Ejemplo, 12 rue Exemple", address: "SINTÉTICO · 12 rue Exemple", source: "synthetic" as const };
+function FieldFixture({ suggest, selected = vi.fn() }: { suggest: (input: string) => Promise<PlaceOption[]>; selected?: (place: PlaceSelection) => void }) {
+  const [text, change] = React.useState("");
+  const client = React.useMemo(() => ({ attribution: "Sugerencias simuladas" as const, start: () => ({ suggest }) }), [suggest]);
+  return <PlaceField id="synthetic-field" label="Destino sintético" value={text} placeholder="Dirección" className="" invalid={false} describedBy="" client={client} onChange={change} onSelect={place => { selected(place); change(place.label); }} />;
+}
+test("campo Places espera escritura/debounce y permite elección accesible por teclado", async () => {
+  const select = vi.fn().mockResolvedValue(syntheticPlace), suggest = vi.fn().mockResolvedValue([{ id: "choice", label: syntheticPlace.label, select }]);
+  render(<FieldFixture suggest={suggest} />); expect(suggest).not.toHaveBeenCalled();
+  set("synthetic-field", "SI"); await tickPlaces(); expect(suggest).not.toHaveBeenCalled();
+  set("synthetic-field", "SINTÉTICO"); await tickPlaces(); expect(suggest).toHaveBeenCalledWith("SINTÉTICO");
+  fireEvent.keyDown(field("synthetic-field"), { key: "Enter" }); expect(select).not.toHaveBeenCalled();
+  fireEvent.keyDown(field("synthetic-field"), { key: "ArrowDown" }); expect(field("synthetic-field")).toHaveAttribute("aria-activedescendant", "synthetic-field-place-0");
+  await act(async () => { fireEvent.keyDown(field("synthetic-field"), { key: "Enter" }); });
+  expect(field("synthetic-field")).toHaveValue(syntheticPlace.label); expect(select).toHaveBeenCalledTimes(1);
+});
+test("fallo, manual y cero resultados conservan texto sin repetir búsquedas manuales", async () => {
+  const suggest = vi.fn().mockRejectedValue(new Error("SYNTHETIC_QUOTA_ERROR")); render(<FieldFixture suggest={suggest} />);
+  set("synthetic-field", "SINTÉTICO · domicilio"); await tickPlaces(); expect(screen.getByText(/Conservamos tu texto/)).toBeVisible();
+  expect(screen.queryByText("SYNTHETIC_QUOTA_ERROR")).toBeNull(); click("No encuentro mi alojamiento. Introducir manualmente.");
+  set("synthetic-field", "SINTÉTICO · dirección manual"); await tickPlaces(); expect(suggest).toHaveBeenCalledTimes(1);
+  suggest.mockResolvedValue([]); click("Buscar sugerencias"); await tickPlaces(); expect(screen.getByText(/No encontramos sugerencias/)).toBeVisible();
+  expect(field("synthetic-field")).toHaveValue("SINTÉTICO · dirección manual");
+});
+test("ignora sugerencias y selección tardías tras edición o desmontaje", async () => {
+  let old!: (value: unknown) => void, late!: (value: unknown) => void;
+  const selected = vi.fn(), select = vi.fn(() => new Promise(resolve => { late = resolve; }));
+  const suggest = vi.fn().mockImplementationOnce(() => new Promise(resolve => { old = resolve; })).mockResolvedValue([{ id: "new", label: "SINTÉTICO · nuevo", select }]);
+  const page = render(<FieldFixture suggest={suggest} selected={selected} />); set("synthetic-field", "SINTÉTICO · anterior"); await tickPlaces();
+  set("synthetic-field", "SINTÉTICO · nuevo"); await tickPlaces(); await act(async () => { old([{ id: "old", label: "SINTÉTICO · obsoleto", select }]); });
+  expect(screen.queryByRole("option", { name: "SINTÉTICO · obsoleto" })).toBeNull();
+  fireEvent.click(screen.getByRole("option", { name: "SINTÉTICO · nuevo" })); set("synthetic-field", "SINTÉTICO · manual"); page.unmount();
+  await act(async () => { late(syntheticPlace); }); expect(selected).not.toHaveBeenCalled();
 });
 
 beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(new Date("2026-11-30T10:00:00Z")); });
