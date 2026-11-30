@@ -3,21 +3,31 @@ import { PartyFields, newParty } from "./party";
 import { BaggageFields, newBaggage } from "./baggage";
 import { LocalReview, type LocalLeg as ReviewLeg } from "./review";
 import { FlightFields, flightForTrip, flightErrors, type LocalFlight } from "./flight";
+import PlaceField from "./PlaceField";
+import { configuredPlaces, type PlaceSelection, type PlacesClient } from "./places";
 
-type LocalLeg = ReviewLeg & { flight?: LocalFlight; flightNotice?: string };
-type Trip = LocalLeg["trip"];
+type TripField = "origin" | "destination" | "date" | "time";
+type Trip = ReviewLeg["trip"] & { places?: Partial<Record<"origin" | "destination", PlaceSelection>> };
+type LocalLeg = Omit<ReviewLeg, "trip"> & { trip: Trip; flight?: LocalFlight; flightNotice?: string; queries?: Partial<Record<"origin" | "destination", string>> };
+function commitTrip(leg: LocalLeg, key: TripField, value: string, selection?: PlaceSelection): LocalLeg {
+  const point = key === "origin" || key === "destination";
+  const trip = { ...leg.trip, [key]: value, ...(point ? { places: { ...leg.trip.places, [key]: selection } } : {}) };
+  const flight = flightForTrip(trip, leg.trip, leg.flight), cleared = leg.flight !== flight && (leg.flight?.number || leg.flight?.scheduled);
+  return { ...leg, trip, flight, queries: point ? { ...leg.queries, [key]: undefined } : leg.queries, flightNotice: cleared ? "Se han borrado los datos del vuelo al cambiar su aeropuerto o movimiento; la recogida no cambia." : leg.flightNotice };
+}
 const newLeg = (returning = false): LocalLeg => {
   const trip = { origin: returning ? "" : "Orly (ORY)", destination: "", date: "", time: "" };
   return { trip, flight: flightForTrip(trip), party: newParty(), baggage: newBaggage() };
 };
-const airports = ["Orly (ORY)", "Charles de Gaulle (CDG)", "Beauvais (BVA)"];
+const airports = { ORY: "Orly (ORY)", CDG: "Charles de Gaulle (CDG)", BVA: "Beauvais (BVA)" };
+const defaultPlaces = configuredPlaces();
 const labels = { origin: "¿Dónde te recogemos?", destination: "¿Cuál es tu destino?", date: "Fecha de recogida", time: "Hora de recogida" };
 const fieldStyle = "mt-2 block min-h-12 w-full min-w-0 rounded-lg border border-border bg-background px-3 py-3 text-base text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
 const primary = "min-h-12 rounded-lg bg-primary px-5 py-3 font-semibold text-primary-foreground hover:bg-primary-accent";
 const secondary = "min-h-12 rounded-lg border border-border px-5 py-3 hover:bg-muted";
 const normalize = (value: string) => value.normalize("NFKC").trim().replace(/\s+/g, " ").toLocaleLowerCase("es");
 
-export default function TripScreen() {
+export default function TripScreen({ places = defaultPlaces }: { places?: PlacesClient | null } = {}) {
   // Drafts live only in this screen. Never import checkout providers or persistence.
   const [legs, setLegs] = useState<LocalLeg[]>(() => [newLeg()]);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -31,14 +41,13 @@ export default function TripScreen() {
   function changeLeg(index: number, patch: Partial<LocalLeg>) {
     setLegs(previous => previous.map((leg, i) => i === index ? { ...leg, ...patch } : leg));
   }
-  function updateTrip(index: number, key: keyof Trip, value: string) {
-    setLegs(previous => previous.map((leg, i) => {
-      if (i !== index) return leg;
-      const trip = { ...leg.trip, [key]: value }, flight = flightForTrip(trip, leg.trip, leg.flight);
-      const cleared = leg.flight !== flight && (leg.flight?.number || leg.flight?.scheduled);
-      return { ...leg, trip, flight, flightNotice: cleared ? "Se han borrado los datos del vuelo al cambiar su aeropuerto o movimiento; la recogida no cambia." : leg.flightNotice };
-    }));
+  function updateTrip(index: number, key: TripField, value: string, selection?: PlaceSelection) {
+    setLegs(previous => previous.map((leg, i) => i === index ? commitTrip(leg, key, value, selection) : leg));
     setErrors(previous => Object.fromEntries(Object.entries(previous).filter(([id]) => id !== `leg-${index}-${key}` && !id.startsWith(`leg-${index}-flight-`))));
+  }
+  function queuePlace(index: number, key: "origin" | "destination", text: string) {
+    setLegs(previous => previous.map((leg, i) => i === index ? { ...leg, queries: { ...leg.queries, [key]: text } } : leg));
+    setErrors(previous => Object.fromEntries(Object.entries(previous).filter(([id]) => id !== `leg-${index}-${key}`)));
   }
   function updateFlight(index: number, flight: LocalFlight) {
     setLegs(previous => previous.map((leg, i) => i === index ? { ...leg, flight, flightNotice: leg.flight?.movement !== flight.movement && (leg.flight?.number || leg.flight?.scheduled) ? "Se han borrado los datos al cambiar el movimiento del vuelo; la recogida no cambia." : undefined } : leg));
@@ -47,8 +56,14 @@ export default function TripScreen() {
   function advance(next: number) { setStep(editing ? 4 : next); setEditing(false); }
   function reviewTrips(event: React.FormEvent) {
     event.preventDefault();
+    const prepared = legs.map(leg => {
+      let next = leg;
+      for (const key of ["origin", "destination"] as const) if (leg.queries?.[key] !== undefined) next = commitTrip(next, key, leg.queries[key]!);
+      return next;
+    });
+    setLegs(prepared);
     const next: Record<string, string> = {};
-    legs.forEach(({ trip, flight }, index) => {
+    prepared.forEach(({ trip, flight }, index) => {
       const id = (key: keyof Trip) => `leg-${index}-${key}`;
       for (const key of ["origin", "destination"] as const) {
         if (!trip[key].trim() || trip[key].length > 180) next[id(key)] = "Escribe una dirección o elige un aeropuerto (máximo 180 caracteres).";
@@ -59,7 +74,7 @@ export default function TripScreen() {
       if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(trip.time)) next[id("time")] = "Indica la hora de recogida.";
       Object.assign(next, flightErrors(`leg-${index}`, flight));
     });
-    if (legs.length === 2 && !Object.keys(next).length && `${legs[1].trip.date}T${legs[1].trip.time}` <= `${legs[0].trip.date}T${legs[0].trip.time}`) next["leg-1-date"] = "La vuelta debe ser posterior a la ida (hora local de París).";
+    if (prepared.length === 2 && !Object.keys(next).length && `${prepared[1].trip.date}T${prepared[1].trip.time}` <= `${prepared[0].trip.date}T${prepared[0].trip.time}`) next["leg-1-date"] = "La vuelta debe ser posterior a la ida (hora local de París).";
     setErrors(next);
     const first = Object.keys(next)[0];
     if (first) (form.current?.elements.namedItem(first) as HTMLInputElement)?.focus();
@@ -84,19 +99,19 @@ export default function TripScreen() {
           <h2 ref={heading} tabIndex={-1} id="form-title" className="font-display text-2xl text-secondary">{["", "Tu trayecto", "¿Quiénes viajan?", "Tu equipaje", "Revisa tu solicitud"][step]}</h2>
           <span className="rounded-full bg-muted px-3 py-1 text-xs text-muted-foreground">Paso {step} de 4</span>
         </div>
+        {legs.map((leg, index) => leg.flightNotice && <p key={index} role="status" className="mb-3 text-sm text-muted-foreground">{index ? "Vuelta" : "Ida"}: {leg.flightNotice}</p>)}
         {step === 1 && <form ref={form} noValidate autoComplete="off" onSubmit={reviewTrips}>
           <p id="manual-help" className="mb-5 text-sm leading-relaxed text-muted-foreground">Escribe cualquier alojamiento, dirección o punto de recogida.</p>
           <label className="mb-2 flex min-h-12 items-center gap-3 font-semibold"><input type="checkbox" checked={legs.length === 2} onChange={event => { setLegs(previous => event.target.checked ? [previous[0], newLeg(true)] : [previous[0]]); setErrors({}); setEditing(false); }} className="h-5 w-5" />Añadir vuelta</label>
           {legs.length === 2 && <p className="mb-5 text-sm text-muted-foreground">Completa cada tramo por separado; no copiamos los datos de ida. Al quitar la vuelta se borran sus datos de esta vista.</p>}
-          {legs.map(({ trip, flight, flightNotice }, index) => <fieldset key={index} aria-label={`Trayecto de ${index ? "vuelta" : "ida"}`} className="mb-6 min-w-0 rounded-lg border border-border p-3">
+          {legs.map(({ trip, flight, queries }, index) => <fieldset key={index} aria-label={`Trayecto de ${index ? "vuelta" : "ida"}`} className="mb-6 min-w-0 rounded-lg border border-border p-3">
             <legend className="px-1 font-semibold">{index ? "Vuelta" : "Ida"}</legend>
             {(["origin", "destination"] as const).map(key => {
               const id = `leg-${index}-${key}`;
               return <div key={key} className="mb-5 min-w-0">
-                <label htmlFor={id} className="text-sm font-semibold">{labels[key]}</label>
-                <input id={id} name={id} type="text" required maxLength={180} value={trip[key]} placeholder={key === "origin" ? "Aeropuerto, alojamiento o dirección" : "Alojamiento o dirección de destino"} className={fieldStyle} aria-invalid={!!errors[id]} aria-describedby={`manual-help ${id}-error`} onChange={event => updateTrip(index, key, event.target.value)} />
+                <PlaceField id={id} label={labels[key]} value={queries?.[key] ?? trip[key]} selection={queries?.[key] === undefined ? trip.places?.[key] : undefined} placeholder={key === "origin" ? "Aeropuerto, alojamiento o dirección" : "Alojamiento o dirección de destino"} className={fieldStyle} invalid={!!errors[id]} describedBy={`manual-help ${id}-error`} client={places} onChange={text => places ? queuePlace(index, key, text) : updateTrip(index, key, text)} onSelect={selected => updateTrip(index, key, selected.label, selected)} />
                 <div role="group" aria-label={`Aeropuertos para ${key === "origin" ? "origen" : "destino"} de ${index ? "vuelta" : "ida"}`} className="mt-2 flex flex-wrap gap-2">
-                  {airports.map(airport => <button key={airport} type="button" aria-pressed={trip[key] === airport} aria-label={`${airport} como ${key === "origin" ? "origen" : "destino"} de ${index ? "vuelta" : "ida"}`} onClick={() => updateTrip(index, key, airport)} className="min-h-11 rounded-full border border-border px-3 py-2 text-xs font-medium hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary aria-pressed:border-primary aria-pressed:bg-primary-50 aria-pressed:text-primary">{airport.includes("Charles") ? "CDG" : airport.includes("Beauvais") ? "Beauvais (BVA)" : airport}</button>)}
+                  {Object.entries(airports).map(([code, airport]) => <button key={airport} type="button" aria-pressed={queries?.[key] === undefined && (trip.places?.[key] ? trip.places[key]?.airport === code : trip[key] === airport)} aria-label={`${airport} como ${key === "origin" ? "origen" : "destino"} de ${index ? "vuelta" : "ida"}`} onPointerDown={event => event.preventDefault()} onClick={() => updateTrip(index, key, airport)} className="min-h-11 rounded-full border border-border px-3 py-2 text-xs font-medium hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary aria-pressed:border-primary aria-pressed:bg-primary-50 aria-pressed:text-primary">{airport.includes("Charles") ? "CDG" : airport.includes("Beauvais") ? "Beauvais (BVA)" : airport}</button>)}
                 </div>
                 <p id={`${id}-error`} className="mt-1 text-sm text-destructive">{errors[id]}</p>
               </div>;
@@ -111,12 +126,11 @@ export default function TripScreen() {
                 </div>;
               })}
             </div>
-            {flightNotice && <p role="status" className="mt-3 text-sm text-muted-foreground">{flightNotice}</p>}
             {flight && <FlightFields prefix={`leg-${index}`} trip={trip} value={flight} errors={errors} onChange={value => updateFlight(index, value)} />}
           </fieldset>)}
           <p id="paris-time" className="mt-2 text-xs text-muted-foreground">Fecha y hora locales de París. Horarios sujetos a revisión personal.</p>
           {!!Object.keys(errors).length && <p role="alert" className="mt-4 text-sm text-destructive">Revisa los campos indicados para continuar.</p>}
-          <button type="submit" className={`mt-5 w-full ${primary}`}>{editing ? "Volver a la revisión" : "Continuar con viajeros"}</button>
+          <button type="submit" onPointerDown={event => event.preventDefault()} className={`mt-5 w-full ${primary}`}>{editing ? "Volver a la revisión" : "Continuar con viajeros"}</button>
           <p className="mt-3 text-center text-xs leading-relaxed text-muted-foreground">El borrador solo dura mientras esta página permanezca abierta; al recargar se borra.</p>
         </form>}
         {step === 2 && <div className="space-y-5">
