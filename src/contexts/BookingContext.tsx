@@ -11,7 +11,10 @@ import React, {
 import { useBookingPrice } from "@/hooks/booking/useBookingPrice";
 import { useToast } from "@/hooks/use-toast";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { clearBookingSession } from "@/lib/bookingSession";
+import {
+  clearBookingSession,
+  publicBookingLocation,
+} from "@/lib/bookingSession";
 
 // Define more specific types for better type safety
 interface BookingData {
@@ -136,45 +139,13 @@ export const BookingProvider = ({
       localStorage.removeItem(STORAGE_KEY);
       sessionStorage.removeItem("payment_bookingData");
       sessionStorage.removeItem("payment_estimatedPrice");
-      const savedCache = localStorage.getItem(PRICE_CACHE_KEY);
-
-      if (savedCache) {
-        const parsedCache = JSON.parse(savedCache) as Record<
-          string,
-          PriceCache[string]
-        >;
-
-        // Filter out expired cache entries
-        const now = Date.now();
-        const validCache: PriceCache = {};
-
-        Object.entries(parsedCache).forEach(([key, value]) => {
-          if (
-            typeof value.timestamp === "number" &&
-            now - value.timestamp < CACHE_EXPIRY
-          ) {
-            validCache[key] = value;
-          }
-        });
-
-        setPriceCache(validCache);
-      }
+      localStorage.removeItem(PRICE_CACHE_KEY); // Retire every legacy cache, including private keys.
     } catch (error) {
       logError("Error loading saved data", error);
     }
   }, [logError]);
 
-  // Save price cache to localStorage
-  useEffect(() => {
-    if (Object.keys(priceCache).length > 0) {
-      try {
-        localStorage.setItem(PRICE_CACHE_KEY, JSON.stringify(priceCache));
-      } catch (error) {
-        logError("Error saving price cache", error);
-      }
-    }
-  }, [priceCache, logError]);
-
+  // Cache only public routes in memory; private route text never becomes a cache key.
   const calculatePrice = useCallback(
     async (
       origin: string,
@@ -186,11 +157,15 @@ export const BookingProvider = ({
         return 0;
       }
 
-      const cacheKey = `${origin}-${destination}-${passengers}`;
+      const cacheKey =
+        publicBookingLocation(origin) && publicBookingLocation(destination)
+          ? `${origin}-${destination}-${passengers}`
+          : null;
       const now = Date.now();
 
       // Check if we have a valid cached price
       if (
+        cacheKey &&
         priceCache[cacheKey] &&
         now - priceCache[cacheKey].timestamp < CACHE_EXPIRY
       ) {
@@ -203,10 +178,11 @@ export const BookingProvider = ({
       if (started !== generation.current) return price;
 
       // Update cache with new price
-      setPriceCache((prev) => ({
-        ...prev,
-        [cacheKey]: { price, timestamp: now },
-      }));
+      if (cacheKey)
+        setPriceCache((prev) => ({
+          ...prev,
+          [cacheKey]: { price, timestamp: now },
+        }));
 
       return price;
     },
@@ -216,6 +192,7 @@ export const BookingProvider = ({
   // In the updateBookingData function, around line 217
   const updateBookingData = async (data: Partial<BookingData>) => {
     const started = generation.current;
+    clearBookingSession(); // A new memory intent must not fall back to an older saved journey.
     const updatedData = { ...bookingData, ...data };
     setReceipt(null); // Starting/editing an intent invalidates any previous completion.
     if (

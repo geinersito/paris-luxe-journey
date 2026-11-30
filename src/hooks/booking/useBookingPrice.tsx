@@ -62,7 +62,7 @@ export const useBookingPrice = (): UseBookingPriceReturn => {
       largeLuggage === previousCalculatedParams.largeLuggage &&
       smallLuggage === previousCalculatedParams.smallLuggage
     ) {
-      console.log("Skip price calculation - same parameters as before");
+      /* Diagnostic payload omitted. */
       return;
     }
     // Validación de entrada
@@ -72,28 +72,19 @@ export const useBookingPrice = (): UseBookingPriceReturn => {
       typeof origin !== "string" ||
       typeof destination !== "string"
     ) {
-      console.error("Invalid origin or destination:", { origin, destination });
+      /* Diagnostic payload omitted. */
       return;
     }
 
     try {
-      console.log("Calculating price for:", {
-        origin,
-        destination,
-        passengers,
-        largeLuggage,
-        smallLuggage,
-      });
+      /* Diagnostic payload omitted. */
 
       // 🆕 PASO 1: Intentar usar V3.1.2 primero (sistema nuevo)
       if (isRouteSupported(origin, destination)) {
         const routeKeyV312 = generateRouteKeyV312(origin, destination);
 
         if (routeKeyV312) {
-          console.log(
-            "✅ Using V3.1.2 pricing system for route:",
-            routeKeyV312,
-          );
+          /* Diagnostic payload omitted. */
 
           // Determinar tipo de vehículo basado en pasajeros
           const vehicleType: VehicleType = passengers <= 3 ? "sedan" : "van";
@@ -104,12 +95,7 @@ export const useBookingPrice = (): UseBookingPriceReturn => {
             // Convertir de céntimos a euros
             const prepaidPrice = pricingResult.prepaid_price / 100;
 
-            console.log("V3.1.2 pricing result:", {
-              routeKey: routeKeyV312,
-              vehicleType,
-              prepaidPrice,
-              flexiblePrice: pricingResult.flexible_price / 100,
-            });
+            /* Diagnostic payload omitted. */
 
             // Actualizar estados con precios de V3.1.2
             setBasePrice(prepaidPrice);
@@ -129,17 +115,14 @@ export const useBookingPrice = (): UseBookingPriceReturn => {
 
             return prepaidPrice;
           } catch (v312Error) {
-            console.warn(
-              "V3.1.2 calculation failed, falling back to legacy system:",
-              v312Error,
-            );
+            /* Diagnostic payload omitted. */
             // Continuar con el sistema antiguo
           }
         }
       }
 
       // PASO 2: Fallback al sistema antiguo (pricing.ts)
-      console.log("Using legacy pricing system");
+      /* Diagnostic payload omitted. */
 
       // Generar route key desde pricing.ts
       const routeKey = generateRouteKey(origin, destination);
@@ -147,16 +130,11 @@ export const useBookingPrice = (): UseBookingPriceReturn => {
       if (!routeKey) {
         // TODO: Create fixed_routes table in Supabase
         // For now, return a default price when route not found in pricing.ts
-        console.warn(
-          "No fixed route found in pricing.ts. Database fallback disabled until fixed_routes table is created.",
-        );
+        /* Diagnostic payload omitted. */
 
         // Use a default base price as fallback
         const pureDatabaseBasePrice = passengers <= 3 ? 80 : 100;
-        console.log(
-          "Using default base price (no fixed_routes table):",
-          pureDatabaseBasePrice,
-        );
+        /* Diagnostic payload omitted. */
 
         /* COMMENTED OUT: Requires fixed_routes table
         const { data, error: dbError } = await supabase
@@ -183,16 +161,14 @@ export const useBookingPrice = (): UseBookingPriceReturn => {
         let passengersSurcharge = 0;
         if (passengers >= 4 && passengers <= 7) {
           passengersSurcharge = 10;
-          console.log("Adding 10€ fixed surcharge for 4-7 passengers group");
+          /* Diagnostic payload omitted. */
         }
 
         // POLÍTICA DE EQUIPAJE V1.1: 1 grande + 1 pequeña por pasajero incluida
         // Recargo: €15 por cada grande extra (centralizado en utils/luggage.ts)
         const luggageSurcharge = calculateLuggageFee(passengers, largeLuggage);
         if (luggageSurcharge > 0) {
-          console.log(
-            `Adding ${luggageSurcharge}€ for extra large luggage (${passengers} passengers, ${largeLuggage} bags)`,
-          );
+          /* Diagnostic payload omitted. */
         }
 
         const totalPriceBeforeRounding =
@@ -230,15 +206,10 @@ export const useBookingPrice = (): UseBookingPriceReturn => {
       // El precio base ya incluye el ajuste por número de pasajeros
       // No necesitamos agregar recargos adicionales por pasajeros
       const totalPriceBeforeRounding = pureDatabaseBasePrice + luggageSurcharge;
-      console.log("Total price breakdown:", {
-        routeKey,
-        basePrice: pureDatabaseBasePrice,
-        luggageSurcharge,
-        totalBeforeRounding: totalPriceBeforeRounding,
-      });
+      /* Diagnostic payload omitted. */
 
       const finalPrice = roundDownToMultipleOf5(totalPriceBeforeRounding);
-      console.log("Final price after rounding:", finalPrice);
+      /* Diagnostic payload omitted. */
 
       // IMPORTANTE: Guardamos el precio base puro, sin modificaciones
       // Este valor NUNCA debe cambiar cuando se añaden maletas
@@ -260,7 +231,7 @@ export const useBookingPrice = (): UseBookingPriceReturn => {
 
       return finalPrice; // Return the calculated price
     } catch (err) {
-      console.error("Error in price calculation:", err);
+      /* Diagnostic payload omitted. */
       return 0; // Return 0 on error
     }
   };
