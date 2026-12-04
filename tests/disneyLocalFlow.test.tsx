@@ -1,4 +1,7 @@
 import React from "react";
+import { readFileSync } from "node:fs";
+import { buildDisneyWhatsApp, DISNEY_WHATSAPP_NUMBER, projectDisneyWhatsApp } from "../disney/whatsapp";
+import type { LocalLeg } from "../disney/review";
 import "@testing-library/jest-dom/vitest";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
@@ -330,4 +333,45 @@ test("atajo y continuación durante consulta pendiente prevalecen sobre respuest
   const continueButton = screen.getByRole("button", { name: "Continuar con viajeros" }); fireEvent.pointerDown(continueButton); fireEvent.click(continueButton);
   expect(screen.getByRole("heading", { name: "¿Quiénes viajan?" })).toBeVisible(); bags(); review();
   expect(summary("ida").getByText(/Beauvais \(BVA\) → SINTÉTICO · manual pendiente/)).toBeVisible();
+});
+
+function syntheticLeg(): LocalLeg {
+  return { trip: { origin: "Orly (ORY)", destination: "SYNTHETIC_PRIVATE_ADDRESS & + # % 🧪", date: "2030-12-16", time: "11:30" }, party: { adults: 2, children: [] }, baggage: { large: 2, cabin: null, backpacks: 0, foldableStrollers: null, nonFoldableStrollers: null }, flight: { movement: "arrival", number: "XX1234", scheduled: { date: "2030-12-16", time: "09:30", zone: "Europe/Paris" } } };
+}
+test("destino empresarial coincide con la SSOT existente, sin cargar su runtime", () => {
+  expect(readFileSync("src/lib/eventsPrefill.ts", "utf8")).toContain(`WHATSAPP_NUMBER = "${DISNEY_WHATSAPP_NUMBER}"`);
+});
+test("ficha española completa y encoding único sin copiar dirección ni extras", () => {
+  const leg = syntheticLeg(); const before = JSON.stringify(leg);
+  const { message, url } = buildDisneyWhatsApp([Object.assign(leg, { contact: "SYNTHETIC_CONTACT", toJSON: () => { throw Error("No serialize whole input"); } })]);
+  expect(message).toContain("Orly (ORY) → Punto por concretar en el chat"); expect(message).toContain("Recogida solicitada: 16/12/2030 · 11:30"); expect(message).toContain("llegada prevista: 16/12/2030 · 09:30");
+  expect(message).toContain("mochilas: 0"); expect(message).toContain("cabina: por confirmar"); expect(url).not.toContain("SYNTHETIC"); expect(new URL(url).searchParams.get("text")).toBe(message);
+  expect(JSON.stringify({ ...leg, toJSON: undefined, contact: undefined })).toBe(before);
+});
+test.each(["ORY", "CDG", "BVA"] as const)("aeropuerto %s propio, sin exportar etiqueta/dirección/ID Google", code => {
+  const leg = syntheticLeg(); leg.trip.origin = "SYNTHETIC_GOOGLE_LABEL"; leg.trip.places = { origin: { id: "SYNTHETIC_PLACE_ID", address: "SYNTHETIC_ADDRESS", label: "SYNTHETIC_POI", source: "google", airport: code } };
+  const { message } = buildDisneyWhatsApp([leg]); expect(message).toContain(`(${code})`); expect(message).not.toContain("SYNTHETIC");
+});
+test("hotel parecido a aeropuerto no hereda identidad; Google sin aeropuerto queda por concretar", () => {
+  const leg = syntheticLeg(); leg.trip.origin = "Orly (ORY)"; leg.trip.places = { origin: { id: "fake", label: "Orly (ORY)", address: "SYNTHETIC_PRIVATE", source: "google" } }; leg.flight = undefined;
+  expect(buildDisneyWhatsApp([leg]).message).not.toContain("Orly");
+});
+test("edades solo para dispositivo del operador y sin mutar menores", () => {
+  const leg = syntheticLeg(); leg.party.children = [{ age: { value: 13, unit: "months" }, restraint: { type: "child_seat", provider: "operator" } }, { age: { value: 5, unit: "years" }, restraint: { type: "booster", provider: "passenger" } }];
+  const projected = projectDisneyWhatsApp([leg])[0]; expect(projected.children[0].age?.value).toBe(13); expect(projected.children[1].age).toBeNull(); expect(leg.party.children[1].age?.value).toBe(5);
+  expect(buildDisneyWhatsApp([leg]).message).not.toContain("5 años");
+});
+test("ida y vuelta independientes, BVA con salida, sin convertir horarios", () => {
+  const ida = syntheticLeg(), vuelta = syntheticLeg(); vuelta.trip = { origin: "SYNTHETIC_HOME", destination: "Beauvais (BVA)", date: "2030-12-18", time: "14:00" }; vuelta.flight = { movement: "departure", number: "ZZ987", scheduled: null }; vuelta.party.adults = 1;
+  const { message } = buildDisneyWhatsApp([ida, vuelta]); expect(message).toContain("IDA: Orly"); expect(message).toContain("VUELTA: Punto por concretar en el chat → Beauvais (BVA)"); expect(message).toContain("Vuelo ZZ987 · salida prevista: fecha y hora por confirmar"); expect(message).toContain("Viajeros: 1 adulto");
+});
+test.each(["2030-03-31", "2030-10-27"])("hora civil %s ambigua/inexistente se señala sin convertir", date => {
+  const leg = syntheticLeg(); leg.trip.date = date; leg.trip.time = "02:30"; expect(buildDisneyWhatsApp([leg]).message).toContain("02:30 (París) · hora inexistente/ambigua");
+});
+test.each([[], [syntheticLeg(), syntheticLeg(), syntheticLeg()], [{ ...syntheticLeg(), trip: { ...syntheticLeg().trip, date: "2030-02-30" } }], [{ ...syntheticLeg(), party: { adults: 0, children: [] } }], [{ ...syntheticLeg(), baggage: { ...syntheticLeg().baggage, large: 21 } }], [{ ...syntheticLeg(), flight: { movement: "arrival", number: "SYNTHETIC_SECRET", scheduled: null } }]].map(legs => ({ legs })))("rechaza ficha inválida con error sin payload", ({ legs }) => {
+  expect(() => buildDisneyWhatsApp(legs as LocalLeg[])).toThrow(/^DISNEY_WHATSAPP_INVALID$/);
+});
+test("máximo de dos tramos/8 viajeros no trunca ni duplica encoding", () => {
+  const first = syntheticLeg(), second = syntheticLeg(); first.party.adults = second.party.adults = 1; first.party.children = second.party.children = Array.from({ length: 7 }, () => ({ age: { value: 23, unit: "months" as const }, restraint: { type: "child_seat" as const, provider: "operator" as const } })); second.trip.date = "2030-12-18";
+  const result = buildDisneyWhatsApp([first, second]); expect(new URL(result.url).searchParams.get("text")).toBe(result.message); expect(result.message.match(/Menor /g)).toHaveLength(14); expect(result.message.endsWith("¿Podéis confirmar disponibilidad y precio?")).toBe(true);
 });
