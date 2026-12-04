@@ -2,6 +2,14 @@
 
 Estado operativo rapido para saber "donde estamos" en menos de 30 segundos.
 
+## Disney Fast Track — 10f Zonas en el trayecto y regresiones (Draft, 2026-12-04)
+
+- Main intacto `3a6ed9ab78bd3d8aa0d71d1505e136c13ab0fc3f`. Item `DISNEY-FAST-TRACK-ZONES-10F`; referencia `feat/disney-10f-zone-controls`. GO expreso del propietario para zonas y nuevas Drafts apiladas sobre #292; #289–292 intactas. Dos slices mínimos: contrato/proyección y controles/regresiones.
+- Selección inline de seis zonas en cada punto, sin nueva etapa/CTA ni dirección exacta obligatoria. Conserva texto privado y permite corregir zona; controles de versión descartan selecciones Google tardías. 61 regresiones sintéticas locales PASS, incluidas las 49 previas.
+- Tipos/lint/build Disney/7 rechazos/perfiles CSP PASS locales; resultados exactos por HEAD, regresiones, smoke R1 y tres fichas Orly–Disney/CDG–París/ida-vuelta en Evidence Pack GitHub antes de aceptación. No anticipa CI ni acredita recepción real.
+- Google real desactivado; WA1/F1/checkout intactos. Direcciones privadas/Google/contacto/extras fuera del enlace; zonas solo enum propio elegido, sin inferir desde texto o Google. Sin mensajes reales, merge, DB/pagos/tarifas, facturación, DNS, publicación o despliegue. #262/P0/R2 HOLD abierto; F2 aplazado.
+- Próximos 3: (1) verificar las zonas autorizadas y repetir privacidad/R1; (2) revisión CTO/propietario de Drafts/Evidence Pack, sin merge; (3) integración, aceptación real del canal, privacidad y publicación con sus GO independientes.
+
 ## Disney Fast Track — 10e Contrato y proyección de zonas (Draft, 2026-12-04)
 
 - Main intacto `3a6ed9ab78bd3d8aa0d71d1505e136c13ab0fc3f`. Item `DISNEY-FAST-TRACK-ZONES-10E`; referencia `feat/disney-10e-commercial-zones`. GO expreso del propietario para zonas y nuevas Drafts apiladas sobre #292; #289–292 intactas. Dos slices mínimos: contrato/proyección y controles/regresiones.

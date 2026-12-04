@@ -21,6 +21,7 @@ const review = () => click("Revisar solicitud");
 const fillTrip = (index = 0, date = "2030-12-16") => {
   set(`leg-${index}-origin`, index ? "SINTÉTICO · 18 rue Exemple" : "Orly (ORY)");
   set(`leg-${index}-destination`, index ? "Orly (ORY)" : "SINTÉTICO · 12 rue Exemple");
+  click(`Otro destino como ${index ? "origen de vuelta" : "destino de ida"}`);
   set(`leg-${index}-date`, date); set(`leg-${index}-time`, "11:30");
 };
 const roundtrip = () => {
@@ -236,7 +237,7 @@ test("dos aeropuertos requieren movimiento explícito y no conservan vuelo obsol
   expect(field("leg-0-flight-number")).toHaveValue(""); expect(field("leg-0-flight-date")).toHaveValue("");
   fillFlight(); set("leg-0-origin", "SINTÉTICO · 20 rue Exemple");
   expect(field("leg-0-flight-number")).toHaveValue("XX1234");
-  set("leg-0-destination", "SINTÉTICO · 22 rue Exemple"); expect(field("leg-0-flight-number")).toBeNull(); next(); bags(); review();
+  set("leg-0-destination", "SINTÉTICO · 22 rue Exemple"); expect(field("leg-0-flight-number")).toBeNull(); click("Otro destino como origen de ida"); click("Otro destino como destino de ida"); next(); bags(); review();
   expect(summary("ida").queryByText(/Número de vuelo/)).toBeNull(); expect(screen.getByText(/Disponibilidad, precio, capacidad/)).toBeVisible();
 });
 
@@ -265,7 +266,7 @@ test("fallo y dirección manual conservan borrador; continuar acepta el cambio s
   expect(field("leg-0-flight-number")).toHaveValue("XX1234"); expect(field("leg-0-origin")).toHaveValue("SINTÉTICO · 55 rue Privée");
   fireEvent.click(within(field("leg-0-origin").parentElement!).getByRole("button", { name: /Introducir manualmente/ }));
   set("leg-0-origin", "SINTÉTICO · 56 rue Privée"); await tickPlaces(); const calls = suggest.mock.calls.length;
-  next(); expect(screen.getByRole("heading", { name: "¿Quiénes viajan?" })).toBeVisible();
+  click("Otro destino como origen de ida"); next(); expect(screen.getByRole("heading", { name: "¿Quiénes viajan?" })).toBeVisible();
   expect(screen.getByText(/Se han borrado los datos del vuelo/)).toBeVisible();
   bags(); review(); expect(summary("ida").getByText(/SINTÉTICO · 56 rue Privée → SINTÉTICO · 12 rue Exemple/)).toBeVisible();
   expect(summary("ida").queryByText(/Número de vuelo/)).toBeNull();
@@ -433,4 +434,49 @@ test("fechas de vuelta inválidas, dispositivo desconocido y zona ajena se recha
   const first = syntheticLeg(), second = syntheticLeg(); expect(() => buildDisneyWhatsApp([first, second])).toThrow("DISNEY_WHATSAPP_INVALID");
   first.flight!.scheduled!.zone = "SYNTHETIC_ZONE" as "Europe/Paris"; expect(() => buildDisneyWhatsApp([first])).toThrow(/^DISNEY_WHATSAPP_INVALID$/);
   first.flight = undefined; first.party.children = [{ age: null, restraint: { type: "SYNTHETIC_DEVICE" as "child_seat", provider: "operator" } }]; expect(() => buildDisneyWhatsApp([first])).toThrow(/^DISNEY_WHATSAPP_INVALID$/);
+});
+
+test.each(["DISNEY", "PARIS", "OTHER"] as const)("zona explícita %s preserva información comercial sin dirección ni Google", zone => {
+  const leg = syntheticLeg(); leg.trip.zones = { origin: "ORY", destination: zone };
+  leg.trip.places = { destination: { id: "SYNTHETIC_ID", label: "SYNTHETIC_POI", address: "SYNTHETIC_ADDRESS", source: "google" } };
+  const before = JSON.stringify(leg), result = buildDisneyWhatsApp([leg]);
+  expect(projectDisneyWhatsApp([leg])[0].destination).toBe(zone); expect(result.message).toContain({ DISNEY: "→ Disney", PARIS: "→ París", OTHER: "→ Otro destino" }[zone]);
+  expect(result.message + result.url + JSON.stringify(projectDisneyWhatsApp([leg]))).not.toContain("SYNTHETIC"); expect(new URL(result.url).searchParams.get("text")).toBe(result.message); expect(JSON.stringify(leg)).toBe(before);
+});
+test.each(["SYNTHETIC_PRIVATE_ZONE", "__proto__", {}, ["PARIS"]])("zona no enumerada se rechaza sin reflejar payload", zone => {
+  const leg = syntheticLeg(); leg.trip.zones = { destination: zone as "PARIS" }; expect(() => buildDisneyWhatsApp([leg])).toThrow(/^DISNEY_WHATSAPP_INVALID$/);
+});
+test("no infiere zona por palabras en dirección/POI ni permite aeropuerto o vuelo contradictorio", () => {
+  const leg = syntheticLeg(); leg.trip.destination = "SYNTHETIC · París Disney"; expect(projectDisneyWhatsApp([leg])[0].destination).toBe("other");
+  leg.trip.zones = { destination: "ORY" }; expect(() => buildDisneyWhatsApp([leg])).toThrow("DISNEY_WHATSAPP_INVALID");
+  leg.trip.zones = { origin: "DISNEY" }; expect(() => buildDisneyWhatsApp([leg])).toThrow("DISNEY_WHATSAPP_INVALID");
+  leg.trip.origin = "SYNTHETIC_HOME"; expect(() => buildDisneyWhatsApp([leg])).toThrow("DISNEY_WHATSAPP_INVALID");
+});
+test("dirección libre pide zona una vez; elegir Disney conserva el texto y no repregunta al enviar", () => {
+  const open = vi.spyOn(window, "open").mockReturnValue(null);
+  try {
+    render(<TripScreen />); set("leg-0-destination", "SYNTHETIC_PRIVATE_HOME"); set("leg-0-date", "2030-12-16"); set("leg-0-time", "11:30"); next();
+    expect(screen.getByText(/Elige la zona para cotizar sin compartir/)).toBeVisible(); click("Disney como destino de ida"); expect(field("leg-0-destination")).toHaveValue("SYNTHETIC_PRIVATE_HOME");
+    next(); bags(); review(); expect(summary("ida").getByText("Zona de destino: Disney")).toBeVisible(); expect(screen.getAllByRole("button", { name: "Continuar por WhatsApp" })).toHaveLength(1);
+    click("Continuar por WhatsApp"); const first = new URL(String(open.mock.calls[0][0])).searchParams.get("text")!; expect(first).toContain("Orly (ORY) → Disney"); expect(first).not.toContain("SYNTHETIC");
+    click("Editar trayecto de ida"); click("París como destino de ida"); expect(field("leg-0-destination")).toHaveValue("SYNTHETIC_PRIVATE_HOME"); click("Volver a la revisión"); click("Continuar por WhatsApp");
+    expect(new URL(String(open.mock.calls[1][0])).searchParams.get("text")).toContain("Orly (ORY) → París"); expect(localStorage.length + sessionStorage.length).toBe(0);
+  } finally { open.mockRestore(); }
+});
+test("zonas de ida/vuelta y vuelos independientes sin copiar dirección", () => {
+  const ida = syntheticLeg(), vuelta = syntheticLeg(); ida.trip.zones = { destination: "DISNEY" }; vuelta.trip = { origin: "SYNTHETIC_PRIVATE_RETURN", destination: "Charles de Gaulle (CDG)", zones: { origin: "PARIS", destination: "CDG" }, date: "2030-12-18", time: "14:00" }; vuelta.flight = { movement: "departure", number: "ZZ987", scheduled: null };
+  const { message } = buildDisneyWhatsApp([ida, vuelta]); expect(message).toContain("IDA: Orly (ORY) → Disney"); expect(message).toContain("VUELTA: París → Charles de Gaulle (CDG)"); expect(message).toContain("Vuelo ZZ987 · salida prevista"); expect(message).not.toContain("SYNTHETIC");
+});
+test("zona basta sin dirección detallada; al volver conserva elección y edición", () => {
+  render(<TripScreen />); click("Disney como destino de ida"); set("leg-0-destination", ""); set("leg-0-date", "2030-12-16"); set("leg-0-time", "11:30"); next(); bags(); review();
+  expect(summary("ida").getByText("Zona de destino: Disney")).toBeVisible(); click("Editar trayecto de ida"); expect(field("leg-0-destination")).toHaveValue("Disney");
+  expect(screen.getByRole("button", { name: "Disney como destino de ida" })).toHaveAttribute("aria-pressed", "true");
+  set("leg-0-destination", "Beauvais (BVA)"); expect(screen.getByRole("button", { name: "Disney como destino de ida" })).toHaveAttribute("aria-pressed", "false"); click("Volver a la revisión"); expect(summary("ida").getByText("Zona de destino: Beauvais (BVA)")).toBeVisible();
+});
+test("selección Google tardía no sobrescribe zona/punto declarados mientras prepara dirección", async () => {
+  let resolve!: (p: PlaceSelection) => void; const option: PlaceOption = { id: "qa", label: "SYNTHETIC_GOOGLE", select: () => new Promise(done => { resolve = done; }) };
+  const suggest = vi.fn(async () => [option]); render(<TripScreen places={{ attribution: "Sugerencias simuladas", start: () => ({ suggest }) }} />);
+  fillTrip(); set("leg-0-destination", "SYNTHETIC_PRIVATE_PENDING"); await tickPlaces(); fireEvent.click(screen.getByRole("option", { name: option.label }));
+  click("Disney como destino de ida"); await act(async () => resolve(syntheticPlace)); expect(field("leg-0-destination")).toHaveValue("SYNTHETIC_PRIVATE_PENDING");
+  next(); bags(); review(); expect(summary("ida").getByText("Zona de destino: Disney")).toBeVisible(); expect(summary("ida").queryByText(syntheticPlace.label)).toBeNull();
 });
