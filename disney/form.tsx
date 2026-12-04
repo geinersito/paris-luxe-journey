@@ -4,7 +4,7 @@ import { BaggageFields, newBaggage } from "./baggage";
 import { LocalReview, type LocalLeg as ReviewLeg } from "./review";
 import { FlightFields, flightForTrip, flightErrors, type LocalFlight } from "./flight";
 import PlaceField from "./PlaceField";
-import { WhatsAppPrivacy } from "./WhatsAppAction";
+import { DisneyPrivacyNotice, WhatsAppPrivacy } from "./WhatsAppAction";
 import { commercialZones, type CommercialZone } from "./whatsapp";
 import { configuredPlaces, type PlaceSelection, type PlacesClient } from "./places";
 
@@ -162,6 +162,7 @@ export default function TripScreen({ places = defaultPlaces }: { places?: Places
         </div>}
         {step === 4 && <LocalReview legs={legs} onEdit={next => { setEditing(true); setStep(next); }} />}
       </section>
+      <DisneyPrivacyNotice />
     </main>
     <footer className="mx-auto max-w-6xl px-5 pb-6 text-xs text-muted-foreground sm:px-8">Paris Elite Services · Atención personal para tu traslado</footer>
   </div>;
