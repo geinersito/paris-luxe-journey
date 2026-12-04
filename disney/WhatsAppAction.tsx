@@ -14,7 +14,7 @@ export function DisneyPrivacyNotice() {
     <h2 id="privacidad-disney" tabIndex={-1} className="scroll-mt-6 font-display text-2xl text-secondary">Privacidad de tu solicitud Disney</h2>
     <p className="rounded-lg border border-border bg-muted p-3"><strong>Borrador para revisión.</strong> Pendiente de completar y validar antes de publicar; no constituye un aviso definitivo.</p>
     <h3 className="font-semibold">Responsable y contacto</h3>
-    <p>Paris Elite Services es la marca del servicio. [Pendiente: nombre legal del responsable y domicilio profesional]. Contacto de privacidad: <a href="mailto:inf@eliteparistransfer.com" className="underline underline-offset-4">inf@eliteparistransfer.com</a>. Teléfono: +33 6 68 25 11 02.</p>
+    <p>Paris Elite Services es la marca del servicio. [Pendiente: nombre legal del responsable y domicilio profesional]. Contacto de privacidad: <a href="mailto:info@eliteparistransfer.com" className="underline underline-offset-4">info@eliteparistransfer.com</a>. Teléfono: +33 6 68 25 11 02.</p>
     <h3 className="font-semibold">Para qué utilizamos los datos</h3>
     <p>Atender tu consulta de traslado y preparar una cotización. Base jurídica prevista, pendiente de validación: las medidas precontractuales necesarias que solicitas. La consulta no crea una reserva ni confirma disponibilidad o precio. Otros usos requieren su propia información y base jurídica.</p>
     <h3 className="font-semibold">Datos necesarios y opcionales</h3>
