@@ -14,7 +14,7 @@ export function DisneyPrivacyNotice() {
     <h2 id="privacidad-disney" tabIndex={-1} className="scroll-mt-6 font-display text-2xl text-secondary">Privacidad de tu solicitud Disney</h2>
     <p className="rounded-lg border border-border bg-muted p-3"><strong>Borrador para revisión.</strong> Pendiente de completar y validar antes de publicar; no constituye un aviso definitivo.</p>
     <h3 className="font-semibold">Responsable y contacto</h3>
-    <p>Paris Elite Services es la marca del servicio. [Pendiente: nombre legal del responsable y domicilio profesional]. Contacto propuesto: privacy@eliteparistransfer.com; pendiente confirmar que el buzón está atendido para ejercer tus derechos.</p>
+    <p>Paris Elite Services es la marca del servicio. [Pendiente: nombre legal del responsable y domicilio profesional]. Contacto de privacidad: <a href="mailto:inf@eliteparistransfer.com" className="underline underline-offset-4">inf@eliteparistransfer.com</a>. Teléfono: +33 6 68 25 11 02.</p>
     <h3 className="font-semibold">Para qué utilizamos los datos</h3>
     <p>Atender tu consulta de traslado y preparar una cotización. Base jurídica prevista, pendiente de validación: las medidas precontractuales necesarias que solicitas. La consulta no crea una reserva ni confirma disponibilidad o precio. Otros usos requieren su propia información y base jurídica.</p>
     <h3 className="font-semibold">Datos necesarios y opcionales</h3>
@@ -26,9 +26,9 @@ export function DisneyPrivacyNotice() {
     <p>Para enviar la consulta, debes pulsar Enviar dentro de WhatsApp; el negocio podrá ver el mensaje y los datos que ese servicio muestre de tu cuenta. Abrir la conversación no acredita envío ni recepción.</p>
     <h3 className="font-semibold">Destinatarios y conservación</h3>
     <p>La consulta se dirige al personal autorizado de Paris Elite Services y utiliza WhatsApp como canal. [Pendiente: identificar las entidades y funciones de los proveedores, posibles transferencias internacionales y garantías aplicables, y registros técnicos del alojamiento].</p>
-    <p>El borrador local y los mensajes enviados tienen una conservación distinta. [Pendiente: aprobar los plazos o criterios para consultas sin reserva, chats, copias, servicios contratados y obligaciones documentales, y cómo se eliminarán]. No se establece aquí un plazo todavía no aprobado.</p>
+    <p>El borrador local y los mensajes enviados tienen una conservación distinta. Propuesta pendiente de aprobación: seis meses para consultas y chats sin reserva. No es un plazo aprobado ni aplicado por este formulario. [Pendiente: verificar copias de seguridad y su limpieza; definir los plazos o criterios para servicios contratados y obligaciones documentales].</p>
     <h3 className="font-semibold">Tus derechos</h3>
-    <p>Puedes solicitar acceso, rectificación, supresión y limitación; también portabilidad u oposición cuando corresponda. El contacto para atenderlos debe validarse antes de publicar. Puedes presentar una reclamación ante la <a href="https://www.cnil.fr/fr/adresser-une-plainte" target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">CNIL</a>.</p>
+    <p>Puedes solicitar acceso, rectificación, supresión y limitación; también portabilidad u oposición cuando corresponda, mediante el contacto de privacidad indicado. Puedes presentar una reclamación ante la <a href="https://www.cnil.fr/fr/adresser-une-plainte" target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">CNIL</a>.</p>
     <a href="#form-title" className="inline-block min-h-11 py-3 font-semibold underline underline-offset-4">Volver al formulario</a>
   </section>;
 }
