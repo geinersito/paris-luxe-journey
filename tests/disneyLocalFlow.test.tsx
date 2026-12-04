@@ -403,3 +403,34 @@ test("error de validación o apertura no registra payload ni pierde capacidad de
     open.mockImplementation(() => {}); click("Continuar por WhatsApp"); expect(screen.queryByRole("alert")).toBeNull(); expect(open).toHaveBeenCalledTimes(2);
   } finally { log.mockRestore(); }
 });
+
+test("recorrido completo prepara solo tras clic, mantiene borrador al volver y actualiza la ficha editada", () => {
+  const open = vi.spyOn(window, "open").mockReturnValue(null), fetch = vi.fn(); vi.stubGlobal("fetch", fetch);
+  try {
+    render(<TripScreen />); expect(screen.getByText(/Las direcciones exactas se concretarán/)).toBeVisible(); fillTrip(); fillFlight(); next(); add("ida", "Añadir menores"); bags(); set("leg-0-large", "2"); review();
+    expect(open).not.toHaveBeenCalled(); expect(document.querySelector('[href*="wa.me"]')).toBeNull(); click("Continuar por WhatsApp");
+    const first = new URL(String(open.mock.calls[0][0])).searchParams.get("text")!; expect(first).toContain("Viajeros: 1 adulto · 1 menor"); expect(first).toContain("Vuelo XX1234"); expect(first).not.toContain("rue Exemple");
+    fireEvent.focus(window); expect(screen.queryByText(/solicitud enviada|solicitud recibida|reserva confirmada/i)).toBeNull();
+    click("Editar trayecto de ida"); expect(field("leg-0-destination")).toHaveValue("SINTÉTICO · 12 rue Exemple"); set("leg-0-time", "12:45"); click("Volver a la revisión"); click("Continuar por WhatsApp");
+    const second = new URL(String(open.mock.calls[1][0])).searchParams.get("text")!; expect(second).toContain("12:45 (París)"); expect(second).not.toBe(first); expect(fetch).not.toHaveBeenCalled(); expect(localStorage.length + sessionStorage.length).toBe(0);
+  } finally { open.mockRestore(); }
+});
+test("WhatsApp ida/vuelta mantiene BVA, vuelo y equipaje independientes sin direcciones", () => {
+  const open = vi.spyOn(window, "open").mockReturnValue(null);
+  try {
+    render(<TripScreen />); fillTrip(); fillFlight(); fireEvent.click(screen.getByRole("checkbox", { name: "Añadir vuelta" })); fillTrip(1, "2030-12-18"); click("Beauvais (BVA) como destino de vuelta"); fillFlight(1, "2030-12-18", "16:00"); next(); bags(); set("leg-0-large", "2"); set("leg-1-large", "1"); review(); click("Continuar por WhatsApp");
+    const text = new URL(String(open.mock.calls[0][0])).searchParams.get("text")!; expect(text).toContain("IDA: Orly (ORY)"); expect(text).toContain("→ Beauvais (BVA)"); expect(text).toContain("Vuelo ZZ987 · salida prevista: 18/12/2030 · 16:00"); expect(text).toContain("grandes: 1"); expect(text).not.toContain("SINTÉTICO");
+  } finally { open.mockRestore(); }
+});
+test("minimización ignora canarios en cada punto/extra y edad no necesaria", () => {
+  const leg = syntheticLeg(); leg.trip.origin = "SYNTHETIC_PICKUP_PHONE_0612345678"; leg.trip.destination = "SYNTHETIC_DROPOFF_CONTACT"; leg.flight = undefined;
+  leg.trip.places = { origin: { id: "SYNTHETIC_ID", label: "SYNTHETIC_POI", address: "SYNTHETIC_ADDRESS", source: "google" } };
+  leg.party.children = [{ age: { value: "SYNTHETIC_DOB" as unknown as number, unit: "years" }, restraint: { type: "not_requested", provider: "operator" } }];
+  const before = JSON.stringify(leg); const result = buildDisneyWhatsApp([Object.assign(leg, { email: "SYNTHETIC_EMAIL", requestKey: "SYNTHETIC_KEY" })]);
+  expect(JSON.stringify(projectDisneyWhatsApp([leg])) + result.url + result.message).not.toContain("SYNTHETIC"); expect(JSON.stringify({ ...leg, email: undefined, requestKey: undefined })).toBe(before);
+});
+test("fechas de vuelta inválidas, dispositivo desconocido y zona ajena se rechazan sin payload", () => {
+  const first = syntheticLeg(), second = syntheticLeg(); expect(() => buildDisneyWhatsApp([first, second])).toThrow("DISNEY_WHATSAPP_INVALID");
+  first.flight!.scheduled!.zone = "SYNTHETIC_ZONE" as "Europe/Paris"; expect(() => buildDisneyWhatsApp([first])).toThrow(/^DISNEY_WHATSAPP_INVALID$/);
+  first.flight = undefined; first.party.children = [{ age: null, restraint: { type: "SYNTHETIC_DEVICE" as "child_seat", provider: "operator" } }]; expect(() => buildDisneyWhatsApp([first])).toThrow(/^DISNEY_WHATSAPP_INVALID$/);
+});
