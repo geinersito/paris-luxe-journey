@@ -5,16 +5,22 @@ import { LocalReview, type LocalLeg as ReviewLeg } from "./review";
 import { FlightFields, flightForTrip, flightErrors, type LocalFlight } from "./flight";
 import PlaceField from "./PlaceField";
 import { WhatsAppPrivacy } from "./WhatsAppAction";
+import { commercialZones, type CommercialZone } from "./whatsapp";
 import { configuredPlaces, type PlaceSelection, type PlacesClient } from "./places";
 
 type TripField = "origin" | "destination" | "date" | "time";
 type Trip = ReviewLeg["trip"] & { places?: Partial<Record<"origin" | "destination", PlaceSelection>> };
-type LocalLeg = Omit<ReviewLeg, "trip"> & { trip: Trip; flight?: LocalFlight; flightNotice?: string; queries?: Partial<Record<"origin" | "destination", string>> };
-function commitTrip(leg: LocalLeg, key: TripField, value: string, selection?: PlaceSelection): LocalLeg {
+type LocalLeg = Omit<ReviewLeg, "trip"> & { trip: Trip; flight?: LocalFlight; flightNotice?: string; placeRevision?: Partial<Record<"origin" | "destination", number>>; queries?: Partial<Record<"origin" | "destination", string>> };
+function airportZone(value: string, selection?: PlaceSelection): CommercialZone | undefined {
+  return selection ? selection.airport : (Object.keys(airports) as (keyof typeof airports)[]).find(code => airports[code].toLowerCase() === value.trim().toLowerCase());
+}
+function commitTrip(leg: LocalLeg, key: TripField, value: string, selection?: PlaceSelection, explicitZone?: CommercialZone): LocalLeg {
   const point = key === "origin" || key === "destination";
-  const trip = { ...leg.trip, [key]: value, ...(point ? { places: { ...leg.trip.places, [key]: selection } } : {}) };
+  const previousZone = point ? leg.trip.zones?.[key] : undefined;
+  const zone = point ? explicitZone ?? airportZone(value, selection) ?? (previousZone && !Object.hasOwn(airports, previousZone) ? previousZone : undefined) : undefined;
+  const trip = { ...leg.trip, [key]: value, ...(point ? { places: { ...leg.trip.places, [key]: selection }, zones: { ...leg.trip.zones, [key]: zone } } : {}) };
   const flight = flightForTrip(trip, leg.trip, leg.flight), cleared = leg.flight !== flight && (leg.flight?.number || leg.flight?.scheduled);
-  return { ...leg, trip, flight, queries: point ? { ...leg.queries, [key]: undefined } : leg.queries, flightNotice: cleared ? "Se han borrado los datos del vuelo al cambiar su aeropuerto o movimiento; la recogida no cambia." : leg.flightNotice };
+  return { ...leg, trip, flight, placeRevision: point ? { ...leg.placeRevision, [key]: (leg.placeRevision?.[key] ?? 0) + 1 } : leg.placeRevision, queries: point ? { ...leg.queries, [key]: undefined } : leg.queries, flightNotice: cleared ? "Se han borrado los datos del vuelo al cambiar su aeropuerto o movimiento; la recogida no cambia." : leg.flightNotice };
 }
 const newLeg = (returning = false): LocalLeg => {
   const trip = { origin: returning ? "" : "Orly (ORY)", destination: "", date: "", time: "" };
@@ -42,9 +48,16 @@ export default function TripScreen({ places = defaultPlaces }: { places?: Places
   function changeLeg(index: number, patch: Partial<LocalLeg>) {
     setLegs(previous => previous.map((leg, i) => i === index ? { ...leg, ...patch } : leg));
   }
-  function updateTrip(index: number, key: TripField, value: string, selection?: PlaceSelection) {
-    setLegs(previous => previous.map((leg, i) => i === index ? commitTrip(leg, key, value, selection) : leg));
+  function updateTrip(index: number, key: TripField, value: string, selection?: PlaceSelection, zone?: CommercialZone, expectedRevision?: number) {
+    setLegs(previous => previous.map((leg, i) => i === index && (expectedRevision === undefined || ((key === "origin" || key === "destination") && expectedRevision === (leg.placeRevision?.[key] ?? 0))) ? commitTrip(leg, key, value, selection, zone) : leg));
     setErrors(previous => Object.fromEntries(Object.entries(previous).filter(([id]) => id !== `leg-${index}-${key}` && !id.startsWith(`leg-${index}-flight-`))));
+  }
+  function chooseZone(index: number, key: "origin" | "destination", zone: CommercialZone) {
+    const leg = legs[index], text = leg.queries?.[key] ?? leg.trip[key];
+    const selected = leg.queries?.[key] === undefined ? leg.trip.places?.[key] : undefined;
+    const airport = airportZone(text, selected);
+    const broad = !text.trim() || !!airport || Object.values(commercialZones).includes(text.trim());
+    updateTrip(index, key, Object.hasOwn(airports, zone) || broad ? commercialZones[zone] : text, !Object.hasOwn(airports, zone) && !airport ? selected : undefined, zone);
   }
   function queuePlace(index: number, key: "origin" | "destination", text: string) {
     setLegs(previous => previous.map((leg, i) => i === index ? { ...leg, queries: { ...leg.queries, [key]: text } } : leg));
@@ -59,7 +72,10 @@ export default function TripScreen({ places = defaultPlaces }: { places?: Places
     event.preventDefault();
     const prepared = legs.map(leg => {
       let next = leg;
-      for (const key of ["origin", "destination"] as const) if (leg.queries?.[key] !== undefined) next = commitTrip(next, key, leg.queries[key]!);
+      for (const key of ["origin", "destination"] as const) {
+        if (leg.queries?.[key] !== undefined) next = commitTrip(next, key, leg.queries[key]!);
+        if (!next.trip[key].trim() && next.trip.zones?.[key]) next = commitTrip(next, key, commercialZones[next.trip.zones[key]!]);
+      }
       return next;
     });
     setLegs(prepared);
@@ -67,7 +83,8 @@ export default function TripScreen({ places = defaultPlaces }: { places?: Places
     prepared.forEach(({ trip, flight }, index) => {
       const id = (key: keyof Trip) => `leg-${index}-${key}`;
       for (const key of ["origin", "destination"] as const) {
-        if (!trip[key].trim() || trip[key].length > 180) next[id(key)] = "Escribe una dirección o elige un aeropuerto (máximo 180 caracteres).";
+        if (!trip[key].trim() || trip[key].length > 180) next[id(key)] = "Escribe el punto o elige su zona (máximo 180 caracteres).";
+        else if (!trip.zones?.[key] && !airportZone(trip[key], trip.places?.[key])) next[id(key)] = "Elige la zona para cotizar sin compartir la dirección exacta.";
       }
       if (trip.origin.trim() && normalize(trip.origin) === normalize(trip.destination)) next[id("destination")] = "El destino debe ser diferente del origen.";
       const date = new Date(`${trip.date}T12:00:00Z`);
@@ -103,17 +120,17 @@ export default function TripScreen({ places = defaultPlaces }: { places?: Places
         {step === 1 && <WhatsAppPrivacy />}
         {legs.map((leg, index) => leg.flightNotice && <p key={index} role="status" className="mb-3 text-sm text-muted-foreground">{index ? "Vuelta" : "Ida"}: {leg.flightNotice}</p>)}
         {step === 1 && <form ref={form} noValidate autoComplete="off" onSubmit={reviewTrips}>
-          <p id="manual-help" className="mb-5 text-sm leading-relaxed text-muted-foreground">Escribe cualquier alojamiento, dirección o punto de recogida.</p>
+          <p id="manual-help" className="mb-5 text-sm leading-relaxed text-muted-foreground">Elige la zona para cotizar. Puedes añadir el alojamiento o dirección; el texto exacto permanece solo en esta página.</p>
           <label className="mb-2 flex min-h-12 items-center gap-3 font-semibold"><input type="checkbox" checked={legs.length === 2} onChange={event => { setLegs(previous => event.target.checked ? [previous[0], newLeg(true)] : [previous[0]]); setErrors({}); setEditing(false); }} className="h-5 w-5" />Añadir vuelta</label>
           {legs.length === 2 && <p className="mb-5 text-sm text-muted-foreground">Completa cada tramo por separado; no copiamos los datos de ida. Al quitar la vuelta se borran sus datos de esta vista.</p>}
-          {legs.map(({ trip, flight, queries }, index) => <fieldset key={index} aria-label={`Trayecto de ${index ? "vuelta" : "ida"}`} className="mb-6 min-w-0 rounded-lg border border-border p-3">
+          {legs.map(({ trip, flight, queries, placeRevision }, index) => <fieldset key={index} aria-label={`Trayecto de ${index ? "vuelta" : "ida"}`} className="mb-6 min-w-0 rounded-lg border border-border p-3">
             <legend className="px-1 font-semibold">{index ? "Vuelta" : "Ida"}</legend>
             {(["origin", "destination"] as const).map(key => {
               const id = `leg-${index}-${key}`;
               return <div key={key} className="mb-5 min-w-0">
-                <PlaceField id={id} label={labels[key]} value={queries?.[key] ?? trip[key]} selection={queries?.[key] === undefined ? trip.places?.[key] : undefined} placeholder={key === "origin" ? "Aeropuerto, alojamiento o dirección" : "Alojamiento o dirección de destino"} className={fieldStyle} invalid={!!errors[id]} describedBy={`manual-help ${id}-error`} client={places} onChange={text => places ? queuePlace(index, key, text) : updateTrip(index, key, text)} onSelect={selected => updateTrip(index, key, selected.label, selected)} />
-                <div role="group" aria-label={`Aeropuertos para ${key === "origin" ? "origen" : "destino"} de ${index ? "vuelta" : "ida"}`} className="mt-2 flex flex-wrap gap-2">
-                  {Object.entries(airports).map(([code, airport]) => <button key={airport} type="button" aria-pressed={queries?.[key] === undefined && (trip.places?.[key] ? trip.places[key]?.airport === code : trip[key] === airport)} aria-label={`${airport} como ${key === "origin" ? "origen" : "destino"} de ${index ? "vuelta" : "ida"}`} onPointerDown={event => event.preventDefault()} onClick={() => updateTrip(index, key, airport)} className="min-h-11 rounded-full border border-border px-3 py-2 text-xs font-medium hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary aria-pressed:border-primary aria-pressed:bg-primary-50 aria-pressed:text-primary">{airport.includes("Charles") ? "CDG" : airport.includes("Beauvais") ? "Beauvais (BVA)" : airport}</button>)}
+                <PlaceField id={id} label={labels[key]} value={queries?.[key] ?? trip[key]} selection={queries?.[key] === undefined ? trip.places?.[key] : undefined} placeholder={key === "origin" ? "Aeropuerto, alojamiento o dirección" : "Alojamiento o dirección de destino"} className={fieldStyle} invalid={!!errors[id]} describedBy={`manual-help ${id}-error`} client={places} onChange={text => places ? queuePlace(index, key, text) : updateTrip(index, key, text)} onSelect={selected => updateTrip(index, key, selected.label, selected, undefined, placeRevision?.[key] ?? 0)} />
+                <div role="group" aria-label={`Zonas para ${key === "origin" ? "origen" : "destino"} de ${index ? "vuelta" : "ida"}`} className="mt-2 flex flex-wrap gap-2">
+                  {Object.entries(commercialZones).map(([code, airport]) => <button key={airport} type="button" aria-pressed={(trip.zones?.[key] ?? airportZone(trip[key], trip.places?.[key])) === code} aria-label={`${airport} como ${key === "origin" ? "origen" : "destino"} de ${index ? "vuelta" : "ida"}`} onPointerDown={event => event.preventDefault()} onClick={() => chooseZone(index, key, code as CommercialZone)} className="min-h-11 rounded-full border border-border px-3 py-2 text-xs font-medium hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary aria-pressed:border-primary aria-pressed:bg-primary-50 aria-pressed:text-primary">{airport.includes("Charles") ? "CDG" : airport.includes("Beauvais") ? "Beauvais (BVA)" : airport}</button>)}
                 </div>
                 <p id={`${id}-error`} className="mt-1 text-sm text-destructive">{errors[id]}</p>
               </div>;
