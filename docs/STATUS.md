@@ -5,12 +5,20 @@ Estado operativo rapido para saber "donde estamos" en menos de 30 segundos.
 <!-- DISNEY10-INTEGRATION-BEGIN -->
 ## Disney Fast Track — integración 10 en curso (2026-12-04)
 
-- GO expreso del propietario para #289 → #294, sincronización secuencial con main, ambas CI PASS y verificación de HEAD/padres/árbol antes de cada merge. Main base de este cierre: `bdbc386241906b2442b9c5b6f231d3ed63ebc0ee`. Integradas previamente: #289 → `0d51349`; #290 → `be7b52d`; #291 → `bdbc386`. Cierre de #292 efectivo al integrar esta PR; no anticipa su resultado ni pruebas posteriores.
-- Item en curso `DISNEY-FAST-TRACK-WHATSAPP-10D`; solo bookkeeping de aceptación/sincronización, runtime/tests/CI preservados frente al candidato aprobado `798e7f7`. Gates exactos y smoke R1 consolidado, 61 regresiones Disney/125 principales/build y tres mensajes comerciales se acreditan de nuevo en el [Evidence Pack de integración](https://github.com/geinersito/paris-luxe-journey/pull/294#issue-6789768384). Sin dispensa legacy.
+- GO expreso del propietario para #289 → #294, sincronización secuencial con main, ambas CI PASS y verificación de HEAD/padres/árbol antes de cada merge. Main base de este cierre: `ee0c3ff4aa1730209bafc1cd5da6bab21b8b3032`. Integradas previamente: #289 → `0d51349`; #290 → `be7b52d`; #291 → `bdbc386`; #292 → `ee0c3ff`. Cierre de #293 efectivo al integrar esta PR; no anticipa su resultado ni pruebas posteriores.
+- Item en curso `DISNEY-FAST-TRACK-ZONES-10E`; solo bookkeeping de aceptación/sincronización, runtime/tests/CI preservados frente al candidato aprobado `aa9730f`. Gates exactos y smoke R1 consolidado, 61 regresiones Disney/125 principales/build y tres mensajes comerciales se acreditan de nuevo en el [Evidence Pack de integración](https://github.com/geinersito/paris-luxe-journey/pull/294#issue-6789768384). Sin dispensa legacy.
 - Google real continúa desactivado; zona predefinida propia, direcciones exactas/etiquetas Google/contacto/extras fuera del enlace, un CTA y confirmación humana. Apertura no acredita envío/recepción/reserva. Sin persistencia, checkout, analytics o SW. #262/P0/R2 HOLD abierto; F1/WA1 intactos, #264–274 sin integrar y F2 aplazado. Sin mensajes reales, API/facturación, tarifas/DB/pagos, DNS, publicación o despliegue. Piloto real, privacidad/canal/conservación y publicación requieren sus GO independientes.
-- Próximos 3: (1) #293 → #294, deteniéndose ante fallo; (2) propietario/CTO revisa formulario y mensajes del Evidence Pack consolidado; (3) aceptación real del canal, privacidad/landing/tarifas y publicación con autorizaciones independientes, sin funciones intermedias ni activar Google.
+- Próximos 3: (1) #294, deteniéndose ante fallo; (2) propietario/CTO revisa formulario y mensajes del Evidence Pack consolidado; (3) aceptación real del canal, privacidad/landing/tarifas y publicación con autorizaciones independientes, sin funciones intermedias ni activar Google.
 
 <!-- DISNEY10-INTEGRATION-END -->
+
+## Disney Fast Track — 10e Contrato y proyección de zonas (Draft, 2026-12-04)
+
+- Main intacto `3a6ed9ab78bd3d8aa0d71d1505e136c13ab0fc3f`. Item `DISNEY-FAST-TRACK-ZONES-10E`; referencia `feat/disney-10e-commercial-zones`. GO expreso del propietario para zonas y nuevas Drafts apiladas sobre #292; #289–292 intactas. Dos slices mínimos: contrato/proyección y controles/regresiones.
+- Enum Disney/París/ORY/CDG/BVA/Otro destino por punto y tramo. Proyección sin direcciones ni contenido Google; validación de enum y coherencia de aeropuerto/vuelo. La revisión local muestra las zonas declaradas; captura pendiente del slice 10f.
+- Tipos/lint/build Disney/7 rechazos/perfiles CSP PASS locales; resultados exactos por HEAD, regresiones, smoke R1 y tres fichas Orly–Disney/CDG–París/ida-vuelta en Evidence Pack GitHub antes de aceptación. No anticipa CI ni acredita recepción real.
+- Google real desactivado; WA1/F1/checkout intactos. Direcciones privadas/Google/contacto/extras fuera del enlace; zonas solo enum propio elegido, sin inferir desde texto o Google. Sin mensajes reales, merge, DB/pagos/tarifas, facturación, DNS, publicación o despliegue. #262/P0/R2 HOLD abierto; F2 aplazado.
+- Próximos 3: (1) verificar las zonas autorizadas y repetir privacidad/R1; (2) revisión CTO/propietario de Drafts/Evidence Pack, sin merge; (3) integración, aceptación real del canal, privacidad y publicación con sus GO independientes.
 
 ## Disney Fast Track — 10a Generador y minimización (Draft, 2026-11-30)
 
