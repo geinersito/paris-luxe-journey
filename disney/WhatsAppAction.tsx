@@ -10,8 +10,8 @@ export function WhatsAppPrivacy() {
   </p>;
 }
 export function DisneyPrivacyNotice() {
-  return <section id="privacidad-disney" tabIndex={-1} aria-labelledby="disney-privacy-title" className="scroll-mt-6 space-y-4 rounded-2xl border border-border bg-card p-5 text-sm leading-relaxed sm:p-7 lg:col-span-2">
-    <h2 id="disney-privacy-title" className="font-display text-2xl text-secondary">Privacidad de tu solicitud Disney</h2>
+  return <section aria-labelledby="privacidad-disney" className="space-y-4 rounded-2xl border border-border bg-card p-5 text-sm leading-relaxed sm:p-7 lg:col-span-2">
+    <h2 id="privacidad-disney" tabIndex={-1} className="scroll-mt-6 font-display text-2xl text-secondary">Privacidad de tu solicitud Disney</h2>
     <p className="rounded-lg border border-border bg-muted p-3"><strong>Borrador para revisión.</strong> Pendiente de completar y validar antes de publicar; no constituye un aviso definitivo.</p>
     <h3 className="font-semibold">Responsable y contacto</h3>
     <p>Paris Elite Services es la marca del servicio. [Pendiente: nombre legal del responsable y domicilio profesional]. Contacto propuesto: privacy@eliteparistransfer.com; pendiente confirmar que el buzón está atendido para ejercer tus derechos.</p>
