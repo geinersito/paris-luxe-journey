@@ -2,6 +2,7 @@ import React from "react";
 import { readFileSync } from "node:fs";
 import { buildDisneyWhatsApp, DISNEY_WHATSAPP_NUMBER, projectDisneyWhatsApp } from "../disney/whatsapp";
 import type { LocalLeg } from "../disney/review";
+import { WhatsAppAction } from "../disney/WhatsAppAction";
 import "@testing-library/jest-dom/vitest";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
@@ -138,8 +139,8 @@ test("volver y editar conserva el borrador y distingue cero de desconocido", () 
   click("Editar equipaje de ida"); set("leg-0-large", "3"); review();
   expect(bagCount("ida", "Maletas grandes")).toHaveTextContent("3");
   expect(summary("ida").getByText(/2 adultos/)).toBeVisible();
-  expect(screen.getByText(/Solicitud sin enviar/)).toBeVisible();
-  expect(screen.queryByRole("button", { name: /WhatsApp|Enviar/ })).toBeNull();
+  expect(screen.getByText(/Disponibilidad, precio, capacidad/)).toBeVisible();
+  expect(document.querySelector('a[href*="wa.me"]')).toBeNull();
 });
 
 test("cada tramo es independiente y quitar la vuelta descarta solo sus datos", () => {
@@ -236,7 +237,7 @@ test("dos aeropuertos requieren movimiento explícito y no conservan vuelo obsol
   fillFlight(); set("leg-0-origin", "SINTÉTICO · 20 rue Exemple");
   expect(field("leg-0-flight-number")).toHaveValue("XX1234");
   set("leg-0-destination", "SINTÉTICO · 22 rue Exemple"); expect(field("leg-0-flight-number")).toBeNull(); next(); bags(); review();
-  expect(summary("ida").queryByText(/Número de vuelo/)).toBeNull(); expect(screen.getByText(/Solicitud sin enviar/)).toBeVisible();
+  expect(summary("ida").queryByText(/Número de vuelo/)).toBeNull(); expect(screen.getByText(/Disponibilidad, precio, capacidad/)).toBeVisible();
 });
 
 test.each(["ORY", "CDG", "BVA"] as const)("selección verificada %s conserva vuelo; etiqueta parecida no suplanta identidad", async code => {
@@ -374,4 +375,31 @@ test.each([[], [syntheticLeg(), syntheticLeg(), syntheticLeg()], [{ ...synthetic
 test("máximo de dos tramos/8 viajeros no trunca ni duplica encoding", () => {
   const first = syntheticLeg(), second = syntheticLeg(); first.party.adults = second.party.adults = 1; first.party.children = second.party.children = Array.from({ length: 7 }, () => ({ age: { value: 23, unit: "months" as const }, restraint: { type: "child_seat" as const, provider: "operator" as const } })); second.trip.date = "2030-12-18";
   const result = buildDisneyWhatsApp([first, second]); expect(new URL(result.url).searchParams.get("text")).toBe(result.message); expect(result.message.match(/Menor /g)).toHaveLength(14); expect(result.message.endsWith("¿Podéis confirmar disponibilidad y precio?")).toBe(true);
+});
+
+test("CTA único no crea enlace ni abre nada antes del gesto; apertura síncrona minimizada", () => {
+  const open = vi.fn(), fetch = vi.fn(); vi.stubGlobal("fetch", fetch); render(<WhatsAppAction legs={[syntheticLeg()]} open={open} />);
+  expect(open).not.toHaveBeenCalled(); expect(document.querySelector('[href*="wa.me"]')).toBeNull();
+  expect(screen.getAllByRole("button", { name: "Continuar por WhatsApp" })).toHaveLength(1);
+  click("Continuar por WhatsApp"); expect(open).toHaveBeenCalledTimes(1); expect(new URL(open.mock.calls[0][0]).pathname).toBe(`/${DISNEY_WHATSAPP_NUMBER}`);
+  expect(open.mock.calls[0][0]).not.toContain("SYNTHETIC"); expect(fetch).not.toHaveBeenCalled(); expect(localStorage.length + sessionStorage.length).toBe(0);
+  expect(screen.queryByText(/solicitud enviada|solicitud recibida|reserva confirmada/i)).toBeNull();
+});
+test("noopener/null no acredita apertura ni recepción; reintento conserva el mismo CTA", () => {
+  const open = vi.spyOn(window, "open").mockReturnValue(null);
+  try {
+    render(<WhatsAppAction legs={[syntheticLeg()]} />); click("Continuar por WhatsApp");
+    expect(open).toHaveBeenCalledWith(expect.stringContaining(`https://wa.me/${DISNEY_WHATSAPP_NUMBER}?text=`), "_blank", "noopener,noreferrer");
+    fireEvent.focus(window); fireEvent.blur(window); expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByText(/Si WhatsApp no se abre/)).toBeVisible(); click("Continuar por WhatsApp"); expect(open).toHaveBeenCalledTimes(2);
+    expect(open.mock.calls[0][0]).toBe(open.mock.calls[1][0]); expect(screen.queryByText(/solicitud enviada|solicitud recibida|reserva confirmada/i)).toBeNull();
+  } finally { open.mockRestore(); }
+});
+test("error de validación o apertura no registra payload ni pierde capacidad de reintento", () => {
+  const open = vi.fn<(url: string) => void>(() => { throw Error("SYNTHETIC_PRIVATE_ERROR"); }), log = vi.spyOn(console, "error").mockImplementation(() => {});
+  try {
+    const page = render(<WhatsAppAction legs={[{ ...syntheticLeg(), party: { adults: 0, children: [] } }]} open={open} />); click("Continuar por WhatsApp"); expect(open).not.toHaveBeenCalled(); expect(screen.getByRole("alert")).toBeVisible();
+    page.rerender(<WhatsAppAction legs={[syntheticLeg()]} open={open} />); click("Continuar por WhatsApp"); expect(open).toHaveBeenCalledTimes(1); expect(screen.queryByText(/SYNTHETIC_PRIVATE_ERROR/)).toBeNull(); expect(log).not.toHaveBeenCalled();
+    open.mockImplementation(() => {}); click("Continuar por WhatsApp"); expect(screen.queryByRole("alert")).toBeNull(); expect(open).toHaveBeenCalledTimes(2);
+  } finally { log.mockRestore(); }
 });
