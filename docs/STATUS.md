@@ -2,6 +2,14 @@
 
 Estado operativo rapido para saber "donde estamos" en menos de 30 segundos.
 
+## Disney Fast Track — 10e Contrato y proyección de zonas (Draft, 2026-12-04)
+
+- Main intacto `3a6ed9ab78bd3d8aa0d71d1505e136c13ab0fc3f`. Item `DISNEY-FAST-TRACK-ZONES-10E`; referencia `feat/disney-10e-commercial-zones`. GO expreso del propietario para zonas y nuevas Drafts apiladas sobre #292; #289–292 intactas. Dos slices mínimos: contrato/proyección y controles/regresiones.
+- Enum Disney/París/ORY/CDG/BVA/Otro destino por punto y tramo. Proyección sin direcciones ni contenido Google; validación de enum y coherencia de aeropuerto/vuelo. La revisión local muestra las zonas declaradas; captura pendiente del slice 10f.
+- Tipos/lint/build Disney/7 rechazos/perfiles CSP PASS locales; resultados exactos por HEAD, regresiones, smoke R1 y tres fichas Orly–Disney/CDG–París/ida-vuelta en Evidence Pack GitHub antes de aceptación. No anticipa CI ni acredita recepción real.
+- Google real desactivado; WA1/F1/checkout intactos. Direcciones privadas/Google/contacto/extras fuera del enlace; zonas solo enum propio elegido, sin inferir desde texto o Google. Sin mensajes reales, merge, DB/pagos/tarifas, facturación, DNS, publicación o despliegue. #262/P0/R2 HOLD abierto; F2 aplazado.
+- Próximos 3: (1) verificar las zonas autorizadas y repetir privacidad/R1; (2) revisión CTO/propietario de Drafts/Evidence Pack, sin merge; (3) integración, aceptación real del canal, privacidad y publicación con sus GO independientes.
+
 ## Disney Fast Track — 10a Generador y minimización (Draft, 2026-11-30)
 
 - Main base `3a6ed9ab78bd3d8aa0d71d1505e136c13ab0fc3f`, intacto. Item `DISNEY-FAST-TRACK-WHATSAPP-10A`, commit `488a452`. GO del propietario para desarrollo/CI/R1/Evidence Pack y micro-PRs Draft del alcance 10; cuatro slices (generador, CTA aislado, conexión/aviso, regresiones/CI), sin merge ni mensajes reales.
