@@ -2,6 +2,16 @@
 
 Estado operativo rapido para saber "donde estamos" en menos de 30 segundos.
 
+<!-- DISNEY10-INTEGRATION-BEGIN -->
+## Disney Fast Track — integración 10 en curso (2026-12-04)
+
+- GO expreso del propietario para #289 → #294, sincronización secuencial con main, ambas CI PASS y verificación de HEAD/padres/árbol antes de cada merge. Main base de este cierre: `be7b52dc2d6aadbb0d2dc19d7502223824d38fa3`. Integradas previamente: #289 → `0d51349`; #290 → `be7b52d`. Cierre de #291 efectivo al integrar esta PR; no anticipa su resultado ni pruebas posteriores.
+- Item en curso `DISNEY-FAST-TRACK-WHATSAPP-10C`; solo bookkeeping de aceptación/sincronización, runtime/tests/CI preservados frente al candidato aprobado `80b21f0`. Gates exactos y smoke R1 consolidado, 61 regresiones Disney/125 principales/build y tres mensajes comerciales se acreditan de nuevo en el [Evidence Pack de integración](https://github.com/geinersito/paris-luxe-journey/pull/294#issue-6789768384). Sin dispensa legacy.
+- Google real continúa desactivado; zona predefinida propia, direcciones exactas/etiquetas Google/contacto/extras fuera del enlace, un CTA y confirmación humana. Apertura no acredita envío/recepción/reserva. Sin persistencia, checkout, analytics o SW. #262/P0/R2 HOLD abierto; F1/WA1 intactos, #264–274 sin integrar y F2 aplazado. Sin mensajes reales, API/facturación, tarifas/DB/pagos, DNS, publicación o despliegue. Piloto real, privacidad/canal/conservación y publicación requieren sus GO independientes.
+- Próximos 3: (1) #292 → #293 → #294, deteniéndose ante fallo; (2) propietario/CTO revisa formulario y mensajes del Evidence Pack consolidado; (3) aceptación real del canal, privacidad/landing/tarifas y publicación con autorizaciones independientes, sin funciones intermedias ni activar Google.
+
+<!-- DISNEY10-INTEGRATION-END -->
+
 ## Disney Fast Track — 10a Generador y minimización (Draft, 2026-11-30)
 
 - Main base `3a6ed9ab78bd3d8aa0d71d1505e136c13ab0fc3f`, intacto. Item `DISNEY-FAST-TRACK-WHATSAPP-10A`, commit `488a452`. GO del propietario para desarrollo/CI/R1/Evidence Pack y micro-PRs Draft del alcance 10; cuatro slices (generador, CTA aislado, conexión/aviso, regresiones/CI), sin merge ni mensajes reales.
